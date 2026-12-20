@@ -169,7 +169,7 @@
             <p class="lede reveal" style="--d:.1s">Keep scrolling to ride each line in turn. Every route runs through the same team, so software, product, automation and marketing stay connected.</p>
           </header>
 
-          <!-- the page scroll steps through the four lines (see "Network map" in main.js) -->
+          <!-- the page scroll steps through the four lines (see "Scroll steps" in main.js) -->
           <div class="netpin" id="netpin">
           <div class="net reveal" id="net" data-active="1">
             <div class="net__tabs" role="tablist" aria-label="Service lines">
@@ -411,18 +411,22 @@
           <header class="head">
             <p class="eyebrow reveal"><b><span data-scramble>Fares</span></b><em>Pricing</em></p>
             <h2 class="reveal" data-split>Pick a fare. <span class="hl">Print your ticket.</span></h2>
-            <p class="lede reveal" style="--d:.1s">Switch options on and off to see a live estimate. Every project gets a fixed quote before work begins.</p>
+            <p class="lede reveal" style="--d:.1s">Keep scrolling to see each fare. Switch options on and off for a live estimate; every project gets a fixed quote before work begins.</p>
           </header>
 
           <div class="fares reveal">
+            <!-- the page scroll steps through the three fares (see "Scroll steps" in main.js) -->
+            <div class="farepin" id="farepin">
+            <div class="farestage" id="farestage">
             <div class="fares__tabs" role="tablist" aria-label="Fare type">
               <button class="faretab" type="button" role="tab" id="faretab-a" aria-controls="fare-a" aria-selected="true"><small>Single · one-time</small><strong>Automation Sprint</strong></button>
               <button class="faretab" type="button" role="tab" id="faretab-b" aria-controls="fare-b" aria-selected="false" tabindex="-1"><small>Single · one-time</small><strong>SaaS MVP</strong></button>
               <button class="faretab" type="button" role="tab" id="faretab-c" aria-controls="fare-c" aria-selected="false" tabindex="-1"><small>Season pass · monthly</small><strong>Growth Engine</strong></button>
             </div>
 
+            <div class="fares__set">
             <!-- Fare A -->
-            <article class="fare" id="fare-a" role="tabpanel" aria-labelledby="faretab-a" data-plan data-base="1500" data-days="10">
+            <article class="fare is-on" id="fare-a" role="tabpanel" aria-labelledby="faretab-a" data-plan data-base="1500" data-days="10">
               <div class="machine">
                 <p class="machine__screen" aria-hidden="true"><span>Select add-ons</span><b>Fare 01</b></p>
                 <h3>Automation Sprint</h3>
@@ -588,6 +592,9 @@
                 </aside>
               </div>
             </article>
+            </div>
+            </div>
+            </div>
 
             <article class="custom">
               <div>

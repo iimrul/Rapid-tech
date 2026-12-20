@@ -430,43 +430,6 @@ html:not(.js) .net[data-active="1"] .hi--1 { display: inline; }
 }
 .lpanel .btn { margin-top: auto; align-self: flex-start; }
 
-/* ---- The services change as you scroll ----
-   Wide, tall screens: the whole map pins and the page scroll steps through the four
-   lines (.netpin::after is the scroll distance that drives it).
-   Everywhere else: the services are stacked and the one you are reading lights up. */
-@media (min-width: 981px) and (min-height: 620px) {
-  .js .netpin::after { content: ""; display: block; height: 216vh; }
-  .js .netpin .net { position: sticky; top: max(calc(var(--bar) + 14px), calc((100vh + var(--bar) - var(--net-h, 100vh)) / 2)); }
-  .js .net__map { position: relative; top: auto; align-self: stretch; display: flex; flex-direction: column; }
-  .js .map { flex: 1 0 auto; max-height: calc(100vh - var(--bar) - 8.4rem); margin-block: auto; }
-  .js .net__panels { display: grid; }
-  .js .lpanel { grid-area: 1 / 1; margin-top: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; }
-  .js .lpanel.is-on { visibility: visible; opacity: 1; transition: opacity .35s; }
-  /* the contents of a line arrive one after another, from the direction you are scrolling */
-  .js .lpanel > * { opacity: 0; translate: 0 calc(var(--dir, 1) * 18px); transition: opacity 0s .25s, translate 0s .25s; }
-  .js .lpanel.is-on > * {
-    opacity: 1; translate: 0 0;
-    transition: opacity .5s var(--ease) calc(var(--k, 0) * 55ms), translate .6s var(--ease) calc(var(--k, 0) * 55ms);
-  }
-  .lpanel > :nth-child(2) { --k: 1; }
-  .lpanel > :nth-child(3) { --k: 2; }
-  .lpanel > :nth-child(4) { --k: 3; }
-  .lpanel > :nth-child(5) { --k: 4; }
-  .lpanel > :nth-child(6) { --k: 5; }
-}
-@media (min-width: 981px) and (min-height: 620px) and (max-height: 760px) {
-  /* short laptop screens: a tighter panel so the pinned map still fits */
-  .js .lpanel { gap: .7rem; padding: 1.1rem 1.2rem; }
-  .js .lpanel > .lpanel__route { display: none; }
-  .js .lpanel h3 { font-size: 1.35rem; }
-  .js .lpanel > p { font-size: .92rem; }
-  .js .stops-list li { padding-block: .2rem; font-size: .92rem; }
-}
-@media not all and (min-width: 981px) and (min-height: 620px) {
-  .js .lpanel { opacity: .42; transition: opacity .45s, border-color .45s; }
-  .js .lpanel.is-on { opacity: 1; border-color: var(--line-2); }
-}
-
 /* ==========================================================================
    Why: the passenger charter
    ========================================================================== */
@@ -545,18 +508,17 @@ html:not(.js) .net[data-active="1"] .hi--1 { display: inline; }
 .js .fares__tabs { display: flex; }
 .faretab {
   display: grid; gap: .3rem; padding: .8rem 1.1rem; text-align: left; border: 1px solid var(--line-2); border-radius: 14px;
-  transition: translate .2s var(--ease), border-color .2s, background .2s;
+  background: linear-gradient(rgba(92, 157, 255, .3), rgba(92, 157, 255, .3)) no-repeat 0 0 / calc(var(--p, 0) * 100%) 100%;
+  transition: translate .2s var(--ease), border-color .2s, background-color .2s;
 }
 .faretab small { color: var(--faint); font: 500 .66rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
 .faretab strong { color: var(--muted); font: 600 1.08rem/1 var(--f-display); letter-spacing: -.02em; transition: color .2s; }
 .faretab:hover { translate: 0 -2px; border-color: rgba(238, 242, 249, .45); }
 .faretab:hover strong, .faretab[aria-selected="true"] strong { color: var(--ink); }
-.faretab[aria-selected="true"] { background: rgba(238, 242, 249, .1); border-color: rgba(238, 242, 249, .7); translate: none; }
+.faretab[aria-selected="true"] { background-color: rgba(238, 242, 249, .1); border-color: rgba(238, 242, 249, .7); translate: none; }
 
 .fare { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 1.75rem; align-items: start; }
-.fare + .fare { margin-top: 2rem; }
-.js .fare { margin-top: 0; }
-.fare[hidden] { display: none; }
+.fare + .fare { margin-top: clamp(2.5rem, 6vw, 4.5rem); }
 .machine { position: relative; padding: clamp(1.1rem, 2.2vw, 1.75rem); border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
 .machine__screen {
   display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 9px; background: var(--deep);
@@ -633,6 +595,70 @@ html:not(.js) .net[data-active="1"] .hi--1 { display: inline; }
 .custom__tag { display: inline-block; margin-bottom: .6rem; padding: .35rem .5rem; border: 1px solid var(--line-2); border-radius: 5px; color: var(--muted); font: 500 .66rem/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
 .custom h3 { font: 600 1.45rem/1.15 var(--f-display); letter-spacing: -.03em; }
 .custom p:last-child { max-width: 52ch; margin-top: .35rem; color: var(--muted); }
+
+/* ==========================================================================
+   Scroll steps: the services and the fares change as you scroll
+   main.js sets data-mode on the wrapper (.netpin, .farepin):
+   "pin"    the screen is wide and the stage fits in the window: the stage pins and
+            the page scroll steps through the items, one at a time. The wrapper's
+            ::after is the scroll distance that drives it.
+   "stack"  everywhere else: the items are stacked, one after another.
+   ========================================================================== */
+.js [data-mode="pin"]::after { content: ""; display: block; }
+.js .netpin[data-mode="pin"]::after { height: 216vh; }
+.js .farepin[data-mode="pin"]::after { height: 162vh; }
+.js [data-mode="pin"] > .net, .js [data-mode="pin"] > .farestage {
+  position: sticky; top: max(calc(var(--bar) + 14px), calc((100vh + var(--bar) - var(--stage-h, 100vh)) / 2));
+}
+.js [data-mode="pin"] .net__map { position: relative; top: auto; align-self: stretch; display: flex; flex-direction: column; }
+.js [data-mode="pin"] .map { flex: 1 0 auto; max-height: calc(100vh - var(--bar) - 8.4rem); margin-block: auto; }
+.js [data-mode="pin"] .ticketwrap { position: relative; top: auto; }
+
+/* every item sits in the same cell, so the stage keeps one height while they swap */
+.js [data-mode="pin"] .net__panels, .js [data-mode="pin"] .fares__set { display: grid; }
+.js [data-mode="pin"] .lpanel, .js [data-mode="pin"] .fare {
+  grid-area: 1 / 1; margin-top: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s;
+}
+.js [data-mode="pin"] .lpanel.is-on, .js [data-mode="pin"] .fare.is-on { visibility: visible; opacity: 1; transition: opacity .35s; }
+
+/* the contents arrive one after another, from the direction you are scrolling */
+.js [data-mode="pin"] .lpanel > *, .js [data-mode="pin"] .machine > * {
+  opacity: 0; translate: 0 calc(var(--dir, 1) * 18px); transition: opacity 0s .25s, translate 0s .25s;
+}
+.js [data-mode="pin"] .lpanel.is-on > *, .js [data-mode="pin"] .fare.is-on .machine > * {
+  opacity: 1; translate: 0 0;
+  transition: opacity .5s var(--ease) calc(var(--k, 0) * 55ms), translate .6s var(--ease) calc(var(--k, 0) * 55ms);
+}
+.lpanel > :nth-child(2), .machine > :nth-child(2) { --k: 1; }
+.lpanel > :nth-child(3), .machine > :nth-child(3) { --k: 2; }
+.lpanel > :nth-child(4), .machine > :nth-child(4) { --k: 3; }
+.lpanel > :nth-child(5), .machine > :nth-child(5) { --k: 4; }
+.lpanel > :nth-child(6), .machine > :nth-child(6) { --k: 5; }
+
+/* short laptop screens: tighter contents, so the pinned stage still fits */
+@media (max-height: 760px) {
+  .js [data-mode="pin"] .lpanel { gap: .7rem; padding: 1.1rem 1.2rem; }
+  .js [data-mode="pin"] .lpanel > .lpanel__route { display: none; }
+  .js [data-mode="pin"] .lpanel h3 { font-size: 1.35rem; }
+  .js [data-mode="pin"] .lpanel > p { font-size: .92rem; }
+  .js [data-mode="pin"] .stops-list li { padding-block: .2rem; font-size: .92rem; }
+}
+@media (max-height: 800px) {
+  .js [data-mode="pin"] .fares__tabs { margin-bottom: .9rem; }
+  .js [data-mode="pin"] .faretab { padding: .55rem .95rem; }
+  .js [data-mode="pin"] .machine { padding: 1.1rem 1.2rem; }
+  .js [data-mode="pin"] .machine__screen { margin-bottom: .8rem; }
+  .js [data-mode="pin"] .machine h3 { font-size: 1.6rem; }
+  .js [data-mode="pin"] .opts { margin-top: .8rem; gap: .4rem; }
+  .js [data-mode="pin"] .opt { padding-block: .5rem; }
+  .js [data-mode="pin"] .machine__slot { display: none; }
+}
+
+/* stacked: the service you are reading lights up; each fare arrives as you reach it */
+.js [data-mode="stack"] .lpanel { opacity: .42; transition: opacity .45s, border-color .45s; }
+.js [data-mode="stack"] .lpanel.is-on { opacity: 1; border-color: var(--line-2); }
+.js [data-mode="stack"] .fare { transition: opacity .7s var(--ease), translate .8s var(--ease); }
+.js [data-mode="stack"] .fare:not(.is-seen) { opacity: 0; translate: 0 26px; }
 
 /* confetti: the paper punched out of a ticket */
 .bit { position: fixed; z-index: 120; pointer-events: none; }

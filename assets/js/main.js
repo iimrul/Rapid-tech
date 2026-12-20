@@ -213,24 +213,14 @@
     }
   }
 
-  /* ---- Network map: the lines change as you scroll ----
-     Wide, tall screens: the map pins and the page scroll steps through the four lines.
-     Everywhere else: the services are stacked, the map sticks above them and the one
-     you are reading lights up. The breakpoint matches the one in style.css. */
-  const net = $('#net');
-  const netPin = $('#netpin');
-  const netMap = $('.net__map');
-  const netHint = $('#netHint');
-  const ltabs = $$('.ltab');
-  const lpanels = $$('.lpanel');
-  const lineNames = ltabs.map(t => t.textContent.replace(/^\d+/, '').trim());
-  const hintRest = netHint ? netHint.textContent : '';
-  const mqPin = matchMedia('(min-width: 981px) and (min-height: 620px)');
+  /* ---- Scroll steps: shared by the network map and the ticket machine ----
+     `stage` sits inside `pin`. When the screen is wide and the stage fits in the window,
+     the stage pins and the page scroll steps through `items`, one at a time (the scroll
+     distance is the pin's ::after in style.css). Otherwise the items are stacked and the
+     one crossing the focus height is the current one. data-mode on `pin` tells the
+     stylesheet which of the two layouts is in use. */
+  const barH = parseFloat(getComputedStyle(root).getPropertyValue('--bar')) || 65;
   const mqWide = matchMedia('(min-width: 981px)');
-  let lineNow = '1';
-  let netStick = 0;   // how far below the top of the window the pinned map (or a service you jump to) sits
-  let netFocus = 0;   // stacked layout: a service lights up once its top passes this height
-  let netKey = '';
   const tabKeys = (tabs, pick) => tabs.forEach((t, i) => t.addEventListener('keydown', e => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     let j = null;
@@ -239,85 +229,109 @@
     else if (e.key === 'End') j = tabs.length - 1;
     if (j === null) return;
     e.preventDefault();
-    pick(tabs[j]);
+    pick(j);
     tabs[j].focus({ preventScroll: true });
   }));
-  const showHint = () => {
-    if (!netHint) return;
-    const i = +lineNow;
-    netHint.textContent = i < ltabs.length ? `Keep scrolling ↓ next: Line ${i + 1} · ${lineNames[i]}` : hintRest;
+  const makeSteps = ({ pin, stage, items, tabs, onPick, stacked }) => {
+    if (!pin || !stage || !items.length) return { measure() {}, update() {}, go() {} };
+    const n = items.length;
+    let now = 0;
+    let pinned = false;
+    let stick = 0;    // how far below the top of the window the pinned stage (or an item you jump to) sits
+    let focus = 0;    // stacked: an item becomes current once its top passes this height
+    let key = '';
+    const pick = i => {
+      if (i === now) return;
+      stage.style.setProperty('--dir', i > now ? 1 : -1);
+      now = i;
+      tabs.forEach((t, k) => {
+        t.setAttribute('aria-selected', k === i);
+        t.tabIndex = k === i ? 0 : -1;
+      });
+      items.forEach((el, k) => el.classList.toggle('is-on', k === i));
+      onPick(i, pinned);
+    };
+    const measure = () => {
+      pinned = mqWide.matches;
+      pin.dataset.mode = pinned ? 'pin' : 'stack';
+      if (pinned && stage.offsetHeight > innerHeight - barH - 20) {   // too tall to pin in this window
+        pinned = false;
+        pin.dataset.mode = 'stack';
+      }
+      if (pinned) {
+        pin.style.setProperty('--stage-h', stage.offsetHeight + 'px');
+        stick = parseFloat(getComputedStyle(stage).top) || 0;
+      } else {
+        ({ stick, focus } = stacked());
+      }
+    };
+    const update = () => {
+      let i = 0, prog = 0;
+      if (pinned) {
+        const travel = Math.max(1, pin.offsetHeight - stage.offsetHeight);
+        const p = clamp((stick - pin.getBoundingClientRect().top) / travel);
+        const f = Math.min(p * n, n - 0.001);
+        i = Math.floor(f);
+        prog = p >= 1 ? 1 : f - i;
+      } else {
+        items.forEach((el, k) => { if (el.getBoundingClientRect().top <= focus) i = k; });
+      }
+      pick(i);
+      const state = i + ':' + prog.toFixed(3);
+      if (state === key) return;
+      key = state;
+      tabs.forEach((t, k) => t.style.setProperty('--p', k === i ? prog.toFixed(3) : '0'));   // fills the current tab
+    };
+    /* tabs and other shortcuts scroll to an item, so the page position and the item on
+       show never disagree */
+    const go = i => {
+      let y, jump = reduceMotion;
+      if (pinned) {
+        const travel = pin.offsetHeight - stage.offsetHeight;
+        const top = pin.getBoundingClientRect().top;
+        y = top + scrollY - stick + travel * (i + 0.06) / n;
+        // while the stage is pinned nothing moves on screen, so go straight there
+        jump = jump || (top <= stick + 1 && top >= stick - travel - 1);
+      } else {
+        y = items[i].getBoundingClientRect().top + scrollY - stick;
+      }
+      y = Math.max(0, y);
+      try { scrollTo({ top: y, behavior: jump ? 'instant' : 'smooth' }); } catch (e) { scrollTo(0, y); }
+      if (jump) update();
+    };
+    return { measure, update, go };
   };
-  const setLine = id => {
-    if (!net || id === lineNow) return;
-    net.style.setProperty('--dir', +id > +lineNow ? 1 : -1);
-    lineNow = id;
-    net.dataset.active = id;
-    ltabs.forEach(t => {
-      const on = t.dataset.line === id;
-      t.setAttribute('aria-selected', on);
-      t.tabIndex = on ? 0 : -1;
-    });
-    lpanels.forEach(p => p.classList.toggle('is-on', p.dataset.line === id));
-    showHint();
+
+  /* ---- Network map: the lines change as you scroll ----
+     Pinned, the map stays put and the line details swap. Stacked, the map sticks above
+     the services and the one you are reading lights up. */
+  const net = $('#net');
+  const netMap = $('.net__map');
+  const netHint = $('#netHint');
+  const ltabs = $$('.ltab');
+  const lineNames = ltabs.map(t => t.textContent.replace(/^\d+/, '').trim());
+  const hintRest = netHint ? netHint.textContent : '';
+  const showHint = i => {
+    if (netHint) netHint.textContent = i + 1 < ltabs.length ? `Keep scrolling ↓ next: Line ${i + 2} · ${lineNames[i + 1]}` : hintRest;
   };
-  const measureNet = () => {
-    if (!net || !netPin) return;
-    if (mqPin.matches) {
-      netPin.style.setProperty('--net-h', net.offsetHeight + 'px');
-      netStick = parseFloat(getComputedStyle(net).top) || 0;
-      return;
-    }
-    const top = parseFloat(getComputedStyle(netMap).top);   // not a number when the map does not stick
-    const under = mqWide.matches || isNaN(top) ? NaN : top + netMap.offsetHeight;
-    netStick = isNaN(under) ? 90 : under + 18;
-    netFocus = isNaN(under) ? innerHeight * 0.5 : under + (innerHeight - under) * 0.45;
-  };
-  const updateNet = () => {
-    if (!net || !netPin) return;
-    const n = ltabs.length;
-    let id = 1, prog = 0;
-    if (mqPin.matches) {
-      const travel = Math.max(1, netPin.offsetHeight - net.offsetHeight);
-      const p = clamp((netStick - netPin.getBoundingClientRect().top) / travel);
-      const f = Math.min(p * n, n - 0.001);
-      id = Math.floor(f) + 1;
-      prog = p >= 1 ? 1 : f - Math.floor(f);
-    } else {
-      lpanels.forEach((el, i) => { if (el.getBoundingClientRect().top <= netFocus) id = i + 1; });
-    }
-    setLine(String(id));
-    const key = id + ':' + prog.toFixed(3);
-    if (key === netKey) return;
-    netKey = key;
-    ltabs.forEach((t, i) => t.style.setProperty('--p', i + 1 === id ? prog.toFixed(3) : '0'));
-  };
-  /* tabs, the map and the departure board all scroll to a line, so the page position
-     and the line on show never disagree */
-  const goLine = id => {
-    if (!net || !netPin) return;
-    const i = +id - 1;
-    let y, jump = reduceMotion;
-    if (mqPin.matches) {
-      const travel = netPin.offsetHeight - net.offsetHeight;
-      const top = netPin.getBoundingClientRect().top;
-      y = top + scrollY - netStick + travel * (i + 0.06) / ltabs.length;
-      // while the map is pinned nothing moves on screen, so go straight there
-      jump = jump || (top <= netStick + 1 && top >= netStick - travel - 1);
-    } else {
-      y = lpanels[i].getBoundingClientRect().top + scrollY - netStick;
-    }
-    y = Math.max(0, y);
-    try { scrollTo({ top: y, behavior: jump ? 'instant' : 'smooth' }); } catch (e) { scrollTo(0, y); }
-    if (jump) update();
-  };
-  showHint();
-  ltabs.forEach(t => t.addEventListener('click', () => goLine(t.dataset.line)));
-  tabKeys(ltabs, t => goLine(t.dataset.line));
-  $$('.hit', net).forEach(h => h.addEventListener('click', () => goLine(h.dataset.line)));
+  const netSteps = makeSteps({
+    pin: $('#netpin'), stage: net, items: $$('.lpanel'), tabs: ltabs,
+    onPick: i => { net.dataset.active = String(i + 1); showHint(i); },
+    stacked: () => {
+      const top = parseFloat(getComputedStyle(netMap).top);   // not a number when the map does not stick
+      if (mqWide.matches || isNaN(top)) return { stick: barH + 25, focus: innerHeight * 0.5 };
+      const under = top + netMap.offsetHeight;
+      return { stick: under + 18, focus: under + (innerHeight - under) * 0.45 };
+    },
+  });
+  showHint(0);
+  ltabs.forEach((t, i) => t.addEventListener('click', () => netSteps.go(i)));
+  tabKeys(ltabs, i => netSteps.go(i));
+  $$('.hit', net).forEach(h => h.addEventListener('click', () => netSteps.go(+h.dataset.line - 1)));
   $$('.dep__row').forEach(row => row.addEventListener('click', e => {
     if (row.dataset.line === '1') return;   // the plain link already lands on line 1
     e.preventDefault();
-    goLine(row.dataset.line);
+    netSteps.go(+row.dataset.line - 1);
   }));
   const map = $('.map');
   if (reduceMotion && map && map.pauseAnimations) map.pauseAnimations();
@@ -382,7 +396,8 @@
       prev = Math.max(prev, top);
       return prev;
     });
-    measureNet();
+    netSteps.measure();
+    fareSteps.measure();
     measureTrip();
   }
   const updateRail = () => {
@@ -416,21 +431,32 @@
   $$('.ticketwrap').forEach(w => w.addEventListener('animationend', e => {
     if (e.animationName === 'print') w.classList.remove('is-printing');
   }));
-  const selectFare = (tab, print) => {
-    fareTabs.forEach(t => {
-      const on = t === tab;
-      t.setAttribute('aria-selected', on);
-      t.tabIndex = on ? 0 : -1;
-    });
-    fares.forEach(f => {
-      const on = f.id === tab.getAttribute('aria-controls');
-      f.hidden = !on;
-      if (on && print) printTicket(f);
-    });
-    measure();
+  /* Pinned, the machine stays put and each fare prints its ticket as you scroll to it.
+     Stacked, the fares follow one another (see watchFares below). */
+  const farePin = $('#farepin');
+  const fareSteps = makeSteps({
+    pin: farePin, stage: $('#farestage'), items: fares, tabs: fareTabs,
+    onPick: (i, pinned) => { if (pinned) printTicket(fares[i]); },
+    stacked: () => ({ stick: barH + 24, focus: innerHeight * 0.55 }),
+  });
+  fareTabs.forEach((t, i) => t.addEventListener('click', () => fareSteps.go(i)));
+  tabKeys(fareTabs, i => fareSteps.go(i));
+  /* stacked fares: each one arrives, and prints its ticket, when you reach it */
+  const watchFares = () => {
+    if (!('IntersectionObserver' in window)) { fares.forEach(f => f.classList.add('is-seen')); return; }
+    const seen = new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      seen.unobserve(e.target);
+      e.target.classList.add('is-seen');
+    }), { rootMargin: '0px 0px -10% 0px' });
+    fares.forEach(f => seen.observe(f));
+    const printed = new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting || !farePin || farePin.dataset.mode !== 'stack') return;
+      printed.unobserve(e.target);
+      printTicket(e.target.closest('.fare'));
+    }), { threshold: 0.35 });
+    $$('.ticketwrap').forEach(w => printed.observe(w));
   };
-  fareTabs.forEach(t => t.addEventListener('click', () => selectFare(t, true)));
-  tabKeys(fareTabs, t => selectFare(t, true));
 
   $$('[data-plan]').forEach(plan => {
     const base = +plan.dataset.base;
@@ -488,7 +514,6 @@
     }));
     calc(false);
   });
-  if (fareTabs.length) selectFare(fareTabs[0], false);
 
   /* ---- Footer nameplate: letters lift as the pointer passes ---- */
   const plate = $('.plate');
@@ -521,9 +546,10 @@
     $$('[data-scramble]', el).forEach(scramble);
     if (el === net) setTimeout(() => net.classList.add('is-drawn'), lively ? 1500 : 0);
     if (el === board) boardIn();
-    if (el.classList.contains('fares')) printTicket(fares.find(f => !f.hidden));
+    if (el.classList.contains('fares') && farePin && farePin.dataset.mode === 'pin') printTicket($('.fare.is-on'));
   };
   const beginReveals = () => {
+    watchFares();
     const els = $$('.reveal');
     if (!('IntersectionObserver' in window)) { els.forEach(onReveal); return; }
     const io = new IntersectionObserver(entries => {
@@ -538,7 +564,7 @@
 
   /* ---- One scroll loop for everything that follows the page ---- */
   let ticking = false;
-  const update = () => { ticking = false; updateRail(); updateNet(); updateTrip(); };
+  const update = () => { ticking = false; updateRail(); netSteps.update(); fareSteps.update(); updateTrip(); };
   const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
   const remeasure = () => { measure(); request(); };
   addEventListener('scroll', request, { passive: true });
