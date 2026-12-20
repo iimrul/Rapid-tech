@@ -1,701 +1,494 @@
 /* ==========================================================================
-   Rapid Tech — site interactions
+   Rapid Tech — site interactions ("Rapid Transit")
    ========================================================================== */
 (() => {
   'use strict';
 
-  /* ---- Edit these two values ------------------------------------------- */
-  const SITE = {
-    email: 'hello@rapidtech.example', // your contact address
-    bookingUrl: '',                   // e.g. a Calendly link; empty = buttons open an email instead
-  };
-  /* ---------------------------------------------------------------------- */
+  /* Contact details: change these two values to update every contact link.
+     bookingUrl: a calendar link (Calendly, Cal.com and so on). Leave '' to use email. */
+  const SITE = { email: 'hello@rapidtech.example', bookingUrl: '' };
 
-  const $ = (sel, root = document) => root.querySelector(sel);
-  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const lively = !reduceMotion;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const root = document.documentElement;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lively = !reduceMotion;
+  const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  /* ---- Contact links ---------------------------------------------------- */
-  const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent('Project inquiry')}`;
-  $$('[data-book]').forEach((a) => {
-    a.href = SITE.bookingUrl || mailto;
-    if (SITE.bookingUrl) { a.target = '_blank'; a.rel = 'noopener'; }
+  /* ---- Contact links and year ---- */
+  $$('[data-email]').forEach(a => { a.href = `mailto:${SITE.email}`; a.textContent = SITE.email; });
+  $$('[data-book]').forEach(a => {
+    if (SITE.bookingUrl) { a.href = SITE.bookingUrl; a.target = '_blank'; a.rel = 'noopener'; }
+    else a.href = `mailto:${SITE.email}?subject=Project%20inquiry`;
   });
-  $$('[data-email]').forEach((a) => { a.href = `mailto:${SITE.email}`; a.textContent = SITE.email; });
-  $$('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
+  $$('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });
 
-  /* ---- Kinetic type: wrap each heading word so it can spring in --------- */
-  const splitWords = (el) => {
-    let index = 0;
-    const makeWord = (content, cls) => {
-      const outer = document.createElement('span');
-      outer.className = 'w';
-      const inner = document.createElement('span');
-      if (cls) inner.className = cls;
-      inner.style.setProperty('--wi', String(index++));
-      if (typeof content === 'string') inner.textContent = content; else inner.appendChild(content);
-      outer.appendChild(inner);
-      return outer;
-    };
-    const walk = (parent, cls) => {
-      Array.from(parent.childNodes).forEach((node) => {
-        if (node.nodeType === Node.TEXT_NODE) {
-          const frag = document.createDocumentFragment();
-          node.textContent.split(/(\s+)/).forEach((part) => {
-            if (!part) return;
-            frag.appendChild(/^\s+$/.test(part) ? document.createTextNode(' ') : makeWord(part, cls));
-          });
-          parent.replaceChild(frag, node);
-        } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName !== 'BR') {
-          if (node.hasAttribute('data-word')) {          // keep as one unit (highlight, rotator)
-            const holder = document.createComment('');
-            parent.replaceChild(holder, node);
-            parent.replaceChild(makeWord(node, ''), holder);
-          } else if (node.hasAttribute('data-keep')) {   // keep the wrapper (a line)
-            walk(node, cls);
-          } else {                                       // styled span: move its style onto the words
-            walk(node, [cls, node.className].filter(Boolean).join(' '));
-            if (node.classList.contains('grad')) {
-              const words = $$('.w > span', node);
-              const n = Number(node.dataset.slices) || words.length;
-              words.forEach((s, k) => {                  // one gradient continued across the words
-                s.style.backgroundSize = `${n * 100}% 100%`;
-                s.style.backgroundPosition = `${n > 1 ? (k / (n - 1)) * 100 : 0}% 0`;
-              });
-            }
-            node.replaceWith(...node.childNodes);
-          }
-        }
-      });
-    };
-    walk(el, '');
+  /* ---- Kinetic headings: wrap each word so it can slide up ---- */
+  let wi = 0;
+  const wrapWord = content => {
+    const w = document.createElement('span');
+    const inner = document.createElement('span');
+    w.className = 'w';
+    inner.style.setProperty('--wi', wi++);
+    if (typeof content === 'string') inner.textContent = content; else inner.appendChild(content);
+    w.appendChild(inner);
+    return w;
   };
-  $$('[data-split]').forEach(splitWords);
-
-  /* ---- Hero: rotating last word ---------------------------------------- */
-  let startRotator = () => {};
-  const rot = $('.rot');
-  if (rot) {
-    const words = (rot.dataset.words || rot.textContent).split('|');
-    rot.classList.remove('grad');
-    rot.textContent = '';
-    const sizer = document.createElement('span');
-    sizer.className = 'rot__size';
-    sizer.textContent = words[0];
-    rot.appendChild(sizer);
-    const els = words.map((word, i) => {
-      const s = document.createElement('span');
-      s.className = `rot__w${i === 0 ? ' is-on' : ''}`;
-      s.textContent = word;
-      rot.appendChild(s);
-      return s;
-    });
-    let idx = 0;
-    const fit = () => { rot.style.width = `${els[idx].offsetWidth}px`; };
-    fit();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-    window.addEventListener('resize', fit);
-    startRotator = () => {
-      if (!lively || els.length < 2) return;
-      setInterval(() => {
-        if (document.hidden) return;
-        const prev = els[idx];
-        idx = (idx + 1) % els.length;
-        prev.classList.remove('is-on');
-        prev.classList.add('is-out');
-        els[idx].classList.add('is-on');
-        fit();
-        setTimeout(() => {                               // park the old word below, unseen
-          prev.style.transition = 'none';
-          prev.classList.remove('is-out');
-          void prev.offsetWidth;
-          prev.style.transition = '';
-        }, 700);
-      }, 2400);
-    };
-  }
-
-  /* ---- Navigation ------------------------------------------------------- */
-  const nav = $('#nav');
-  const toggle = $('.nav__toggle');
-  const setMenu = (open) => {
-    nav.classList.toggle('is-open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-  };
-  toggle.addEventListener('click', () => setMenu(!nav.classList.contains('is-open')));
-  $$('.nav__links a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
-  document.addEventListener('click', (e) => { if (!nav.contains(e.target)) setMenu(false); });
-
-  /* ---- Label "decode" effect ------------------------------------------- */
-  const GLYPHS = '<>/\\_-=+*#01';
-  const scramble = (el) => {
-    const text = el.dataset.text || el.textContent;
-    el.dataset.text = text;
-    if (reduceMotion) return;
-    let frame = 0;
-    const last = text.length * 1.4 + 8;
-    const tick = () => {
-      let out = '';
-      for (let i = 0; i < text.length; i++) {
-        out += text[i] === ' ' || frame > i * 1.4 + 6 ? text[i] : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+  const splitNode = el => {
+    Array.from(el.childNodes).forEach(n => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          frag.appendChild(/^\s+$/.test(part) ? document.createTextNode(' ') : wrapWord(part));
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1) {
+        if (n.hasAttribute('data-word')) {
+          const mark = document.createComment('');
+          n.replaceWith(mark);
+          mark.replaceWith(wrapWord(n));
+        } else splitNode(n);
       }
-      el.textContent = out;
-      frame += 1;
-      if (frame <= last) requestAnimationFrame(tick); else el.textContent = text;
+    });
+  };
+  $$('[data-split]').forEach(el => {
+    if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+    wi = 0;
+    splitNode(el);
+  });
+
+  /* ---- Scrolling tickers: repeat the content so the loop is seamless ---- */
+  $$('.marq').forEach(m => { m.innerHTML = m.innerHTML.repeat(4); });
+
+  /* ---- Text scramble for the small sign labels ---- */
+  const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const scramble = el => {
+    if (!lively) return;
+    const final = el.textContent;
+    const total = 14;
+    let f = 0;
+    const tick = () => {
+      f++;
+      if (f >= total) { el.textContent = final; return; }
+      el.textContent = final.split('').map((ch, i) =>
+        (ch === ' ' || i < (f / total) * final.length) ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0]).join('');
+      setTimeout(tick, 38);
     };
     tick();
   };
 
-  /* ---- Numbers that count up ------------------------------------------- */
-  const countUp = (el) => {
-    const target = Number(el.dataset.count);
-    const dec = Number(el.dataset.dec || 0);
-    const show = (v) => {
-      el.textContent = (el.dataset.pre || '') + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (el.dataset.suf || '');
-    };
-    if (reduceMotion) { show(target); return; }
-    const t0 = performance.now();
-    const step = (now) => {
-      const k = clamp((now - t0) / 1500, 0, 1);
-      show(target * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+  /* ---- Confetti: the paper punched out of a ticket ---- */
+  const COLORS = ['#0465FD', '#6B4DFF', '#12B5CF', '#FF5A3C', '#C6FF3A', '#FFFFFF'];
+  const burst = (x, y) => {
+    if (!lively || !document.body.animate) return;
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement('i');
+      const s = 5 + Math.random() * 7;
+      const a = Math.random() * Math.PI * 2;
+      const d = 40 + Math.random() * 90;
+      b.className = 'bit';
+      b.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s}px;margin:${-s / 2}px;background:${COLORS[i % COLORS.length]};border-radius:${i % 3 ? '50%' : '2px'}`;
+      document.body.appendChild(b);
+      b.animate([
+        { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+        { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 70}px) rotate(${Math.random() * 540 - 270}deg)`, opacity: 0 }
+      ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => b.remove();
+    }
   };
 
-  /* ---- Reveal on scroll ------------------------------------------------- */
-  const onReveal = (el) => {
+  /* ---- Menu (small screens) ---- */
+  const bar = $('#nav');
+  const menuBtn = $('.bar__toggle');
+  const setMenu = open => {
+    bar.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open);
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
+  menuBtn.addEventListener('click', () => setMenu(!bar.classList.contains('is-open')));
+  $$('.bar__links a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+
+  /* ---- Station clock and board time: your real local time ---- */
+  const NS = 'http://www.w3.org/2000/svg';
+  const ticks = $('#clkTicks');
+  if (ticks) {
+    for (let i = 0; i < 60; i++) {
+      const major = i % 5 === 0;
+      const a = i * 6 * Math.PI / 180;
+      const r1 = major ? 41 : 46;
+      const l = document.createElementNS(NS, 'line');
+      l.setAttribute('x1', (60 + Math.sin(a) * r1).toFixed(2));
+      l.setAttribute('y1', (60 - Math.cos(a) * r1).toFixed(2));
+      l.setAttribute('x2', (60 + Math.sin(a) * 50).toFixed(2));
+      l.setAttribute('y2', (60 - Math.cos(a) * 50).toFixed(2));
+      if (major) l.setAttribute('class', 'is-major');
+      ticks.appendChild(l);
+    }
+  }
+  const handH = $('#clkH'), handM = $('#clkM'), handS = $('#clkS'), depTime = $('#depTime');
+  const pad = n => String(n).padStart(2, '0');
+  const secondsToday = d => d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+  const clockStart = secondsToday(new Date());
+  let clockTicks = 0;
+  const tickClock = () => {
+    const d = new Date();
+    if (depTime) depTime.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    if (!handS) return;
+    /* angles only ever grow, so the hands never spin backwards */
+    const gone = clockTicks++;
+    handS.style.transform = `rotate(${((clockStart % 60) + gone) * 6}deg)`;
+    handM.style.transform = `rotate(${(((clockStart / 60) % 60) + gone / 60) * 6}deg)`;
+    handH.style.transform = `rotate(${(((clockStart / 3600) % 12) + gone / 3600) * 30}deg)`;
+  };
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  /* ---- Departure board: split-flap letters ---- */
+  $$('.dep__row').forEach(row => {
+    const parts = $$('.flaps', row).map(f => f.textContent.trim());
+    row.setAttribute('aria-label', `Line ${row.dataset.line}: ${parts.join(', ')}`);
+  });
+  const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const flaps = $$('.flaps').map(el => {
+    const n = +el.dataset.n;
+    const text = el.textContent.trim();
+    el.textContent = '';
+    el.style.setProperty('--n', n);
+    el.classList.add('is-built');
+    el.setAttribute('aria-hidden', 'true');
+    const cells = Array.from({ length: n }, () => {
+      const c = document.createElement('span');
+      c.className = 'flap';
+      el.appendChild(c);
+      return c;
+    });
+    return { el, n, text, now: '', cells, cycle: el.dataset.cycle ? el.dataset.cycle.split('|') : null, ci: 0 };
+  });
+  const setFlaps = (f, text, instant) => {
+    const target = text.toUpperCase().padEnd(f.n).slice(0, f.n);
+    f.now = text;
+    f.cells.forEach((cell, i) => {
+      const to = target[i] === ' ' ? '' : target[i];
+      if (cell.dataset.to === to) return;
+      cell.dataset.to = to;
+      if (instant) { cell.textContent = to; return; }
+      const steps = 3 + ((Math.random() * 5) | 0);
+      let k = 0;
+      const step = () => {
+        if (cell.dataset.to !== to) return; /* a newer change took over */
+        k++;
+        cell.textContent = k >= steps ? to : FLAP[(Math.random() * FLAP.length) | 0];
+        if (cell.animate) cell.animate([{ transform: 'scaleY(.15)', filter: 'brightness(1.7)' }, { transform: 'none', filter: 'none' }], { duration: 70 });
+        if (k < steps) setTimeout(step, 48);
+      };
+      setTimeout(step, i * 30);
+    });
+  };
+  const reflip = f => { f.cells.forEach(c => { c.dataset.to = '?'; }); setFlaps(f, f.now); };
+  let boardLive = false;
+  let boardVisible = true;
+  const boardIn = () => {
+    flaps.forEach((f, i) => setTimeout(() => setFlaps(f, f.text, !lively), lively ? 200 + Math.floor(i / 3) * 220 : 0));
+    setTimeout(() => { boardLive = true; }, 2200);
+  };
+  const board = $('#board');
+  if (board && 'IntersectionObserver' in window) {
+    new IntersectionObserver(es => { boardVisible = es[0].isIntersecting; }).observe(board);
+  }
+  if (lively) {
+    setInterval(() => {
+      if (!boardLive || !boardVisible || document.hidden) return;
+      const pool = flaps.filter(f => f.cycle);
+      const f = pool[(Math.random() * pool.length) | 0];
+      f.ci = (f.ci + 1) % f.cycle.length;
+      setFlaps(f, f.cycle[f.ci]);
+    }, 3600);
+    if (canHover) {
+      $$('.dep__row').forEach(row => {
+        const mine = flaps.filter(f => row.contains(f.el) && !f.cycle);
+        row.addEventListener('pointerenter', () => { if (boardLive) mine.forEach(reflip); });
+      });
+    }
+  }
+
+  /* ---- Network map: pick a line ---- */
+  const net = $('#net');
+  const ltabs = $$('.ltab');
+  const lpanels = $$('.lpanel');
+  const tabKeys = (tabs, pick) => tabs.forEach((t, i) => t.addEventListener('keydown', e => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    let j = null;
+    if (step) j = (i + step + tabs.length) % tabs.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = tabs.length - 1;
+    if (j === null) return;
+    e.preventDefault();
+    pick(tabs[j]);
+    tabs[j].focus();
+  }));
+  const selectLine = id => {
+    if (!net) return;
+    net.dataset.active = id;
+    ltabs.forEach(t => {
+      const on = t.dataset.line === id;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+    });
+    lpanels.forEach(p => p.classList.toggle('is-on', p.dataset.line === id));
+    measure();
+  };
+  ltabs.forEach(t => t.addEventListener('click', () => selectLine(t.dataset.line)));
+  tabKeys(ltabs, t => selectLine(t.dataset.line));
+  $$('.hit', net).forEach(h => h.addEventListener('click', () => selectLine(h.dataset.line)));
+  $$('.dep__row').forEach(row => row.addEventListener('click', () => selectLine(row.dataset.line)));
+  const map = $('.map');
+  if (reduceMotion && map && map.pauseAnimations) map.pauseAnimations();
+
+  /* ---- Route: the train follows your scroll ---- */
+  const tripBody = $('.trip__body');
+  const stops = $$('.stop');
+  const stopNames = stops.map(s => $('h3', s).textContent);
+  const tripLed = $('#tripLed'), tripLabel = $('#tripLabel');
+  const mqVertical = matchMedia('(max-width: 899px)');
+  let dots = [];
+  let ledState = '';
+  const measureTrip = () => { dots = stops.map(s => (mqVertical.matches ? s.offsetTop : s.offsetLeft) + 12); };
+  const updateTrip = () => {
+    if (!tripBody || !dots.length) return;
+    const r = tripBody.getBoundingClientRect();
+    const vh = innerHeight;
+    const first = dots[0], last = dots[dots.length - 1];
+    let x, started;
+    if (mqVertical.matches) {
+      const raw = vh * 0.55 - r.top;
+      started = raw > first;
+      x = clamp(raw, first, last);
+    } else {
+      const p = clamp((vh * 0.82 - r.top) / (vh * 0.5));
+      started = p > 0.004;
+      x = first + p * (last - first);
+    }
+    tripBody.style.setProperty('--x', x.toFixed(1) + 'px');
+    let reached = 0;
+    stops.forEach((s, i) => {
+      const on = started && x >= dots[i] - 1;
+      s.classList.toggle('is-on', on);
+      if (on) reached = i + 1;
+    });
+    const at = reached > 0 && (reached === stops.length || x - dots[reached - 1] < 34);
+    const label = at ? 'Now at' : 'Next station';
+    const name = stopNames[at ? reached - 1 : reached];
+    if (ledState !== label + name && tripLed) {
+      ledState = label + name;
+      tripLabel.textContent = label;
+      tripLed.textContent = name;
+      scramble(tripLed);
+    }
+  };
+
+  /* ---- Strip map, "next stop" sign and menu highlight ---- */
+  const railEl = $('#rail');
+  const nextStop = $('#nextStop');
+  const secIds = ['top', 'lines', 'charter', 'route', 'fares', 'contact'];
+  const secNames = ['Platform', 'Services', 'Why us', 'Process', 'Pricing', 'Contact'];
+  const secs = secIds.map(id => document.getElementById(id));
+  const railStops = $$('li', railEl);
+  const navLinks = $$('.bar__links a');
+  let secTops = [];
+  let curSec = -1;
+  function measure() {
+    const max = Math.max(1, root.scrollHeight - innerHeight);
+    let prev = 0;
+    secTops = secs.map((s, i) => {
+      const top = i === 0 ? 0 : Math.min(max, s.getBoundingClientRect().top + scrollY - 90);
+      prev = Math.max(prev, top);
+      return prev;
+    });
+    measureTrip();
+  }
+  const updateRail = () => {
+    const y = scrollY;
+    const last = secTops.length - 1;
+    let i = 0;
+    while (i < last && y >= secTops[i + 1] - 1) i++;
+    const t = i < last ? clamp((y - secTops[i]) / Math.max(1, secTops[i + 1] - secTops[i])) : 0;
+    railEl.style.setProperty('--f', ((i + t) / last).toFixed(4));
+    if (i === curSec) return;
+    curSec = i;
+    railStops.forEach((li, k) => li.classList.toggle('is-on', k <= i));
+    navLinks.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + secIds[i]));
+    if (nextStop) {
+      nextStop.textContent = i < last ? secNames[i + 1] : 'Terminus';
+      scramble(nextStop);
+    }
+  };
+
+  /* ---- Fares: tabs, switches and the printed ticket ---- */
+  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+  const fareTabs = $$('.faretab');
+  const fares = $$('.fare');
+  const printTicket = fare => {
+    const wrap = fare && $('.ticketwrap', fare);
+    if (!wrap || !lively) return;
+    wrap.classList.remove('is-printing');
+    void wrap.offsetWidth;
+    wrap.classList.add('is-printing');
+  };
+  $$('.ticketwrap').forEach(w => w.addEventListener('animationend', e => {
+    if (e.animationName === 'print') w.classList.remove('is-printing');
+  }));
+  const selectFare = (tab, print) => {
+    fareTabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+    });
+    fares.forEach(f => {
+      const on = f.id === tab.getAttribute('aria-controls');
+      f.hidden = !on;
+      if (on && print) printTicket(f);
+    });
+    measure();
+  };
+  fareTabs.forEach(t => t.addEventListener('click', () => selectFare(t, true)));
+  tabKeys(fareTabs, t => selectFare(t, true));
+
+  $$('[data-plan]').forEach(plan => {
+    const base = +plan.dataset.base;
+    const baseDays = +plan.dataset.days;
+    const switches = $$('.switch', plan);
+    const totalEl = $('[data-total]', plan);
+    const etaEl = $('[data-eta]', plan);
+    const live = $('[data-live]', plan);
+    const priceEl = $('.ticket__price', plan);
+    const monthly = !!$('.ticket__price small', plan);
+    let shown = null;
+    let raf = 0;
+    const calc = announce => {
+      let total = base;
+      let days = baseDays;
+      switches.forEach(sw => {
+        const on = sw.getAttribute('aria-checked') === 'true';
+        const li = $(`[data-for="${sw.dataset.key}"]`, plan);
+        sw.closest('.opt').classList.toggle('is-on', on);
+        if (li) li.classList.toggle('off', !on);
+        if (on) { total += +sw.dataset.add; days += +sw.dataset.days; }
+      });
+      const weeks = Math.max(1, Math.ceil(days / 5));
+      const eta = `≈ ${weeks} week${weeks === 1 ? '' : 's'}`;
+      etaEl.textContent = eta;
+      cancelAnimationFrame(raf);
+      if (shown === null || !lively) {
+        shown = total;
+        totalEl.textContent = money(total);
+      } else {
+        const from = shown;
+        const t0 = performance.now();
+        const run = now => {
+          const p = clamp((now - t0) / 450);
+          shown = from + (total - from) * (1 - Math.pow(1 - p, 3));
+          totalEl.textContent = money(shown);
+          if (p < 1) raf = requestAnimationFrame(run); else shown = total;
+        };
+        raf = requestAnimationFrame(run);
+        priceEl.classList.remove('is-pop');
+        void priceEl.offsetWidth;
+        priceEl.classList.add('is-pop');
+      }
+      if (announce && live) live.textContent = `Estimate updated: ${money(total)}${monthly ? ' per month' : ''}, ${eta}.`;
+    };
+    $$('.opt', plan).forEach(opt => opt.addEventListener('click', () => {
+      const sw = $('.switch', opt);
+      const on = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', on);
+      calc(true);
+      if (on) {
+        const r = sw.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2);
+      }
+    }));
+    calc(false);
+  });
+  if (fareTabs.length) selectFare(fareTabs[0], false);
+
+  /* ---- Footer nameplate: letters lift as the pointer passes ---- */
+  const plate = $('.plate');
+  if (plate) {
+    const text = plate.textContent;
+    plate.textContent = '';
+    const letters = text.split('').map(ch => {
+      const s = document.createElement('span');
+      s.textContent = ch === ' ' ? '\u00A0' : ch;
+      plate.appendChild(s);
+      return s;
+    });
+    if (lively && canHover) {
+      plate.addEventListener('pointermove', e => {
+        const centres = letters.map(s => { const r = s.getBoundingClientRect(); return r.left + r.width / 2; });
+        const reach = plate.getBoundingClientRect().width * 0.22;
+        letters.forEach((s, i) => {
+          const k = clamp(1 - Math.abs(centres[i] - e.clientX) / reach);
+          s.style.translate = `0 ${(-k * 16).toFixed(1)}%`;
+          s.style.color = k > 0.45 ? 'var(--pop)' : '';
+        });
+      });
+      plate.addEventListener('pointerleave', () => letters.forEach(s => { s.style.translate = ''; s.style.color = ''; }));
+    }
+  }
+
+  /* ---- Reveal on scroll ---- */
+  const onReveal = el => {
     el.classList.add('in');
-    if (el.classList.contains('eyebrow')) { const label = $('[data-scramble]', el); if (label) scramble(label); }
-    $$('[data-count]', el).forEach(countUp);
+    $$('[data-scramble]', el).forEach(scramble);
+    if (el === net) setTimeout(() => net.classList.add('is-drawn'), lively ? 1500 : 0);
+    if (el === board) boardIn();
+    if (el.classList.contains('fares')) printTicket(fares.find(f => !f.hidden));
   };
-  const revealTargets = $$('.reveal, .svc, .pop, .drop');
   const beginReveals = () => {
-    if (!('IntersectionObserver' in window)) { revealTargets.forEach(onReveal); return; }
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        onReveal(entry.target);
-        io.unobserve(entry.target);
+    const els = $$('.reveal');
+    if (!('IntersectionObserver' in window)) { els.forEach(onReveal); return; }
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        onReveal(e.target);
       });
-    }, { threshold: 0, rootMargin: '0px 0px -10% 0px' });
-    revealTargets.forEach((el) => io.observe(el));
-
-    // highlight the nav link of the section in view
-    const links = new Map($$('.nav__links a').map((a) => [a.getAttribute('href').slice(1), a]));
-    const spy = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        const link = links.get(entry.target.id);
-        if (link) link.classList.toggle('is-active', entry.isIntersecting);
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    links.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(el => io.observe(el));
   };
 
-  /* ---- Intro curtain, then start the page ------------------------------ */
+  /* ---- One scroll loop for everything that follows the page ---- */
+  let ticking = false;
+  const update = () => { ticking = false; updateRail(); updateTrip(); };
+  const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  const remeasure = () => { measure(); request(); };
+  addEventListener('scroll', request, { passive: true });
+  addEventListener('resize', remeasure);
+  addEventListener('load', remeasure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+  measure();
+  update();
+
+  /* ---- Intro: the doors open once per browser session ---- */
+  const doors = $('.doors');
   let started = false;
   const start = () => {
     if (started) return;
     started = true;
     root.classList.add('loaded');
     beginReveals();
-    startRotator();
   };
-  const intro = $('.intro');
-  let seenIntro = false;
-  try { seenIntro = Boolean(sessionStorage.getItem('rt-intro')); } catch (e) { /* storage blocked */ }
-  if (!intro || seenIntro || reduceMotion) {
-    if (intro) intro.remove();
-    requestAnimationFrame(() => requestAnimationFrame(start));
-    setTimeout(start, 400);
+  if (doors && lively && !root.classList.contains('no-intro')) {
+    setTimeout(() => {
+      doors.classList.add('is-open');
+      try { sessionStorage.setItem('rt-doors', '1'); } catch (e) {}
+      setTimeout(start, 380);
+      setTimeout(() => doors.remove(), 1400);
+    }, 750);
   } else {
-    try { sessionStorage.setItem('rt-intro', '1'); } catch (e) { /* storage blocked */ }
-    const num = $('.intro__num', intro);
-    const t0 = performance.now();
-    const DURATION = 1050;
-    let closed = false;
-    const close = () => {
-      if (closed) return;
-      closed = true;
-      num.textContent = '100';
-      intro.classList.add('is-done');
-      setTimeout(start, 280);
-      setTimeout(() => intro.remove(), 1300);
-    };
-    const tick = (now) => {
-      const k = clamp((now - t0) / DURATION, 0, 1);
-      num.textContent = String(Math.round(k * 100)).padStart(3, '0');
-      if (k < 1) requestAnimationFrame(tick); else close();
-    };
-    requestAnimationFrame(tick);
-    setTimeout(close, DURATION + 600); // still opens if the tab was in the background
+    if (doors) doors.remove();
+    setTimeout(start, 60);
   }
-
-  /* ---- Marquees: repeat the items for a seamless loop ------------------ */
-  $$('.marquee__track').forEach((track) => { track.innerHTML += track.innerHTML; });
-  $$('.band__track').forEach((track) => {
-    track.innerHTML = track.innerHTML.repeat(5);
-    track.innerHTML += track.innerHTML;
-  });
-
-  /* ---- Footer wordmark: one span per letter ---------------------------- */
-  $$('.wordmark-xl').forEach((el) => {
-    const text = el.textContent;
-    el.textContent = '';
-    Array.from(text).forEach((ch, i) => {
-      const s = document.createElement('span');
-      s.textContent = ch === ' ' ? '\u00A0' : ch;
-      s.style.setProperty('--i', String(i));
-      el.appendChild(s);
-    });
-    el.classList.add('is-split');
-  });
-
-  /* ---- Cursor spotlight on cards --------------------------------------- */
-  $$('[data-spot]').forEach((el) => {
-    el.addEventListener('pointermove', (e) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      el.style.setProperty('--my', `${e.clientY - r.top}px`);
-    });
-  });
-
-  /* ---- Mouse-only extras: 3D tilt, magnetic buttons, cursor follower ---- */
-  if (lively && finePointer) {
-    $$('[data-tilt]').forEach((el) => {
-      el.addEventListener('pointerenter', () => { el.style.transition = 'transform .12s ease-out, box-shadow .4s'; });
-      el.addEventListener('pointermove', (e) => {
-        const r = el.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5;
-        const py = (e.clientY - r.top) / r.height - 0.5;
-        el.style.transform = `perspective(900px) rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg) translateY(-6px)`;
-      });
-      el.addEventListener('pointerleave', () => {
-        el.style.transition = 'transform .7s cubic-bezier(.2, 1.5, .35, 1), box-shadow .4s';
-        el.style.transform = '';
-      });
-    });
-
-    $$('.btn:not(.btn--block), .badge').forEach((el) => {
-      el.addEventListener('pointermove', (e) => {
-        const r = el.getBoundingClientRect();
-        const dx = e.clientX - (r.left + r.width / 2);
-        const dy = e.clientY - (r.top + r.height / 2);
-        el.style.transform = `translate(${(dx * 0.22).toFixed(1)}px, ${(dy * 0.3).toFixed(1)}px)`;
-      });
-      el.addEventListener('pointerleave', () => { el.style.transform = ''; });
-    });
-
-    const cursor = document.createElement('div');
-    cursor.className = 'cursor';
-    cursor.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(cursor);
-    let tx = 0; let ty = 0; let cx = 0; let cy = 0; let cursorRaf = 0; let cursorShown = false;
-    const follow = () => {
-      cx += (tx - cx) * 0.22;
-      cy += (ty - cy) * 0.22;
-      cursor.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
-      cursorRaf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.3 ? requestAnimationFrame(follow) : 0;
-    };
-    window.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      tx = e.clientX; ty = e.clientY;
-      if (!cursorShown) { cursorShown = true; cx = tx; cy = ty; cursor.classList.add('is-on'); }
-      const hot = e.target instanceof Element && e.target.closest('a, button, .opt, .stage, .sticker');
-      cursor.classList.toggle('is-hot', Boolean(hot));
-      if (!cursorRaf) cursorRaf = requestAnimationFrame(follow);
-    }, { passive: true });
-    root.addEventListener('mouseleave', () => { cursorShown = false; cursor.classList.remove('is-on'); });
-    window.addEventListener('pointerdown', () => cursor.classList.add('is-down'));
-    window.addEventListener('pointerup', () => cursor.classList.remove('is-down'));
-  }
-
-  /* ---- Badge spins faster on hover ------------------------------------- */
-  $$('.badge').forEach((badge) => {
-    const ring = $('.badge__ring', badge);
-    const setRate = (rate) => { if (ring.getAnimations) ring.getAnimations().forEach((a) => { a.playbackRate = rate; }); };
-    badge.addEventListener('pointerenter', () => setRate(4));
-    badge.addEventListener('pointerleave', () => setRate(1));
-  });
-
-  /* ---- Stickers can be dragged around ---------------------------------- */
-  $$('.sticker').forEach((el) => {
-    let ox = 0; let oy = 0; let sx = 0; let sy = 0; let dragging = false;
-    el.addEventListener('pointerdown', (e) => {
-      dragging = true;
-      sx = e.clientX - ox; sy = e.clientY - oy;
-      el.setPointerCapture(e.pointerId);
-      el.classList.add('is-drag');
-    });
-    el.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      ox = e.clientX - sx; oy = e.clientY - sy;
-      el.style.translate = `${ox}px ${oy}px`;
-    });
-    const drop = () => { dragging = false; el.classList.remove('is-drag'); };
-    el.addEventListener('pointerup', drop);
-    el.addEventListener('pointercancel', drop);
-  });
-
-  /* ---- Confetti --------------------------------------------------------- */
-  const CONFETTI = ['#0465FD', '#C6FF3A', '#6FE3FF', '#0E203B', '#4B3BFF'];
-  const burst = (x, y) => {
-    if (reduceMotion || !document.body.animate) return;
-    for (let i = 0; i < 22; i++) {
-      const bit = document.createElement('i');
-      bit.className = 'bit';
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 50 + Math.random() * 110;
-      const size = 7 + Math.random() * 8;
-      bit.style.cssText = `left:${x}px;top:${y}px;width:${size.toFixed(0)}px;height:${size.toFixed(0)}px;background:${CONFETTI[i % CONFETTI.length]};border-radius:${Math.random() < 0.5 ? '50%' : '2px'}`;
-      document.body.appendChild(bit);
-      bit.animate([
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
-        { transform: `translate(calc(-50% + ${(Math.cos(angle) * dist).toFixed(0)}px), calc(-50% + ${(Math.sin(angle) * dist - 24).toFixed(0)}px)) rotate(${(Math.random() * 540 - 270).toFixed(0)}deg) scale(.2)`, opacity: 0 },
-      ], { duration: 650 + Math.random() * 450, easing: 'cubic-bezier(.1, .8, .3, 1)' }).onfinish = () => bit.remove();
-    }
-  };
-
-  /* ---- Hero stage: orbiting services, streaks, parallax, boost --------- */
-  const stage = $('#stage');
-  const stageWrap = $('.stage-wrap');
-  if (stage) {
-    const rings = $$('.ring', stage);
-    const bodies = $$('[data-ring]', stage).map((el) => ({
-      el,
-      ring: Number(el.dataset.ring),
-      phase: Number(el.dataset.phase),
-      speed: Number(el.dataset.speed),
-      isSat: el.classList.contains('sat'),
-    }));
-    bodies.forEach((b) => { b.el.style.left = '0'; b.el.style.top = '0'; });
-
-    let geo = [];
-    const measure = () => {
-      // each ring is centred on its own left/top, so those offsets are the orbit centre
-      geo = rings.map((r) => ({ cx: r.offsetLeft, cy: r.offsetTop, rx: r.offsetWidth / 2, ry: r.offsetHeight / 2 }));
-    };
-    const place = (t) => {
-      for (const b of bodies) {
-        const g = geo[b.ring];
-        if (!g) continue;
-        const a = b.phase + t * b.speed;
-        const s = Math.sin(a);
-        const depth = (s + 1) / 2; // 0 = far side, 1 = near side
-        const x = g.cx + g.rx * Math.cos(a);
-        const y = g.cy + g.ry * s;
-        const scale = b.isSat ? 0.8 + 0.2 * depth : 0.55 + 0.65 * depth;
-        b.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
-        b.el.style.opacity = (0.5 + 0.5 * depth).toFixed(2);
-        b.el.style.zIndex = s >= 0 ? '3' : '1';
-      }
-    };
-
-    const canvas = $('.stage__streaks', stage);
-    const ctx = canvas.getContext('2d');
-    let cw = 0;
-    let ch = 0;
-    let streaks = [];
-    const newStreak = (anywhere) => ({
-      x: anywhere ? Math.random() * cw : -40,
-      y: Math.random() * ch,
-      len: 60 + Math.random() * 200,
-      v: 240 + Math.random() * 560,
-      a: 0.08 + Math.random() * 0.34,
-      w: Math.random() < 0.2 ? 1.6 : 1,
-    });
-    const sizeCanvas = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cw = stage.clientWidth;
-      ch = stage.clientHeight;
-      canvas.width = Math.round(cw * dpr);
-      canvas.height = Math.round(ch * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      streaks = Array.from({ length: cw < 600 ? 14 : 28 }, () => newStreak(true));
-    };
-    const drawStreaks = (dt, stretch) => {
-      ctx.clearRect(0, 0, cw, ch);
-      for (const s of streaks) {
-        s.x += s.v * dt;
-        const len = s.len * stretch;
-        if (s.x - len > cw) Object.assign(s, newStreak(false));
-        const grad = ctx.createLinearGradient(s.x - len, 0, s.x, 0);
-        grad.addColorStop(0, 'rgba(120, 190, 255, 0)');
-        grad.addColorStop(1, `rgba(196, 230, 255, ${Math.min(1, s.a * stretch)})`);
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = s.w;
-        ctx.beginPath();
-        ctx.moveTo(s.x - len, s.y);
-        ctx.lineTo(s.x, s.y);
-        ctx.stroke();
-      }
-    };
-
-    let running = false;
-    let onScreen = true;
-    let theta = 0;   // orbit clock; runs faster while boosted
-    let boost = 1;
-    let prev = 0;
-    const loop = (now) => {
-      if (!running) return;
-      const dt = Math.min(0.05, (now - prev) / 1000 || 0);
-      prev = now;
-      boost += (1 - boost) * Math.min(1, dt * 1.8);
-      theta += dt * boost;
-      place(theta);
-      drawStreaks(dt * (1 + (boost - 1) * 0.7), 1 + (boost - 1) * 0.35);
-      requestAnimationFrame(loop);
-    };
-    const sync = () => {
-      const should = onScreen && !document.hidden && !reduceMotion;
-      if (should && !running) { running = true; prev = performance.now(); requestAnimationFrame(loop); }
-      if (!should) running = false;
-    };
-
-    const layout = () => {
-      measure();
-      sizeCanvas();
-      if (!running) { place(reduceMotion ? 0.9 : theta); drawStreaks(0, 1); }
-    };
-    layout();
-    if ('ResizeObserver' in window) new ResizeObserver(layout).observe(stage);
-    else window.addEventListener('resize', layout);
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; sync(); }).observe(stage);
-    }
-    document.addEventListener('visibilitychange', sync);
-    sync();
-
-    if (lively) {
-      // click or tap the stage for a burst of speed
-      stage.addEventListener('click', (e) => {
-        boost = 10;
-        stage.classList.remove('is-boost');
-        void stage.offsetWidth;
-        stage.classList.add('is-boost');
-        setTimeout(() => stage.classList.remove('is-boost'), 950);
-        burst(e.clientX, e.clientY);
-      });
-      if (finePointer) {
-        stageWrap.addEventListener('pointermove', (e) => {
-          const r = stageWrap.getBoundingClientRect();
-          stage.style.setProperty('--px', clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1).toFixed(3));
-          stage.style.setProperty('--py', clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1).toFixed(3));
-        });
-        stageWrap.addEventListener('pointerleave', () => {
-          stage.style.setProperty('--px', '0');
-          stage.style.setProperty('--py', '0');
-        });
-      }
-    }
-  }
-
-  /* ---- Automation diagram: hold still when motion is reduced ----------- */
-  if (reduceMotion) $$('svg.flow').forEach((svg) => { if (svg.pauseAnimations) svg.pauseAnimations(); });
-
-  /* ---- Process board: thread that draws itself as you scroll ----------- */
-  const board = $('#board');
-  let boardGeo = null;
-  const buildBoard = () => {
-    if (!board) return;
-    const svg = $('.board__path', board);
-    const track = $('.board__track', board);
-    const prog = $('.board__progress', board);
-    const tip = $('.board__tip', board);
-    const notes = $$('.note', board);
-    const W = board.clientWidth;
-    const H = board.clientHeight;
-    const pts = [[W / 2, 0], ...notes.map((n) => [n.offsetLeft + n.offsetWidth / 2, n.offsetTop + 16]), [W / 2, H]];
-
-    let d = `M ${pts[0][0]} ${pts[0][1]}`;
-    const lens = [0];
-    for (let i = 1; i < pts.length; i++) {
-      const [x1, y1] = pts[i - 1];
-      const [x2, y2] = pts[i];
-      const my = (y1 + y2) / 2;
-      d += ` C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
-      track.setAttribute('d', d);
-      lens.push(track.getTotalLength());
-    }
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    prog.setAttribute('d', d);
-    const total = lens[lens.length - 1];
-    prog.style.strokeDasharray = `${total}`;
-    boardGeo = { prog, tip, notes, pts, lens, total, H };
-  };
-  const updateBoard = (vh) => {
-    if (!boardGeo) return;
-    const { prog, tip, notes, pts, lens, total, H } = boardGeo;
-    const yLine = reduceMotion ? H : clamp(vh * 0.62 - board.getBoundingClientRect().top, 0, H);
-    let drawn = total;
-    for (let i = 1; i < pts.length; i++) {
-      if (yLine <= pts[i][1]) {
-        const t = clamp((yLine - pts[i - 1][1]) / Math.max(1, pts[i][1] - pts[i - 1][1]), 0, 1);
-        drawn = lens[i - 1] + t * (lens[i] - lens[i - 1]);
-        break;
-      }
-    }
-    prog.style.strokeDashoffset = `${total - drawn}`;
-    if (tip) {
-      const p = prog.getPointAtLength(drawn);
-      tip.setAttribute('cx', p.x.toFixed(1));
-      tip.setAttribute('cy', p.y.toFixed(1));
-      tip.style.opacity = drawn > 4 && drawn < total - 4 ? '1' : '0';
-    }
-    notes.forEach((n, i) => n.classList.toggle('is-on', yLine >= pts[i + 1][1] - 4));
-  };
-
-  /* ---- Services: cards shrink back as the next one slides over --------- */
-  const svcs = $$('.svc');
-  const stickyMq = window.matchMedia('(min-width: 900px) and (min-height: 640px)');
-  const updateStack = () => {
-    const active = stickyMq.matches && !reduceMotion;
-    svcs.forEach((card, i) => {
-      const next = svcs[i + 1];
-      if (!active || !next) { card.style.transform = ''; card.style.filter = ''; return; }
-      const h = card.offsetHeight;
-      const cover = clamp((card.getBoundingClientRect().top + h - next.getBoundingClientRect().top) / h, 0, 1);
-      card.style.transform = cover > 0.001 ? `scale(${(1 - cover * 0.05).toFixed(4)})` : '';
-      card.style.filter = cover > 0.001 ? `brightness(${(1 - cover * 0.45).toFixed(3)})` : '';
-    });
-  };
-
-  /* ---- Marquee bands speed up and lean with scroll speed --------------- */
-  const bandTracks = $$('.band__track');
-  const bands = $$('.band');
-  let velocity = 0;
-  let velRaf = 0;
-  const applyVelocity = () => {
-    const rate = 1 + Math.min(7, Math.abs(velocity) / 420);
-    bandTracks.forEach((t) => { if (t.getAnimations) t.getAnimations().forEach((a) => { a.playbackRate = rate; }); });
-    const skew = clamp(-velocity / 110, -14, 14).toFixed(2);
-    bands.forEach((b) => b.style.setProperty('--skew', `${skew}deg`));
-  };
-  const settleVelocity = () => {
-    velocity *= 0.9;
-    if (Math.abs(velocity) < 6) velocity = 0;
-    applyVelocity();
-    velRaf = velocity ? requestAnimationFrame(settleVelocity) : 0;
-  };
-
-  /* ---- Doodles drift at their own pace --------------------------------- */
-  const doodles = lively ? $$('.doodle').map((el) => ({ el, speed: Number(el.dataset.par) || 0.15 })) : [];
-  const updateDoodles = (vh) => {
-    for (const d of doodles) {
-      const host = d.el.offsetParent;
-      if (!host) continue; // hidden on small screens
-      const top = host.getBoundingClientRect().top + d.el.offsetTop;
-      if (top < -400 || top > vh + 400) continue;
-      d.el.style.transform = `translate3d(0, ${((top - vh / 2) * -d.speed).toFixed(1)}px, 0)`;
-    }
-  };
-
-  /* ---- One scroll handler for everything scroll-linked ----------------- */
-  const progress = $('#progress');
-  let lastY = window.scrollY;
-  let lastT = performance.now();
-  const update = () => {
-    const y = window.scrollY;
-    const vh = window.innerHeight;
-    const max = document.documentElement.scrollHeight - vh;
-    nav.classList.toggle('is-scrolled', y > 24);
-    if (progress) progress.style.transform = `scaleX(${max > 0 ? clamp(y / max, 0, 1) : 0})`;
-
-    if (stage && stageWrap && !reduceMotion) {
-      const p = clamp(1 - (stageWrap.getBoundingClientRect().top - vh * 0.18) / (vh * 0.7), 0, 1);
-      stage.style.setProperty('--tilt', `${((1 - p) * 16).toFixed(2)}deg`);
-      stage.style.setProperty('--zoom', (0.93 + 0.07 * p).toFixed(4));
-    }
-
-    if (lively) {
-      const now = performance.now();
-      const dt = Math.max(16, now - lastT);
-      velocity = velocity * 0.6 + ((y - lastY) / dt) * 1000 * 0.4;
-      if (!velRaf && velocity) velRaf = requestAnimationFrame(settleVelocity);
-      lastT = now;
-    }
-    lastY = y;
-
-    updateStack();
-    updateBoard(vh);
-    updateDoodles(vh);
-  };
-  let queued = false;
-  const requestUpdate = () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => { queued = false; update(); });
-  };
-  window.addEventListener('scroll', requestUpdate, { passive: true });
-  window.addEventListener('resize', () => { buildBoard(); requestUpdate(); });
-  window.addEventListener('load', () => { buildBoard(); update(); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { buildBoard(); update(); });
-  buildBoard();
-  update();
-
-  /* ---- Pricing configurator -------------------------------------------- */
-  const money = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
-  $$('[data-plan]').forEach((plan) => {
-    const priceEl = $('[data-total]', plan);
-    const etaEl = $('[data-eta]', plan);
-    const liveEl = $('[data-live]', plan);
-    const base = Number(plan.dataset.base);
-    const baseDays = Number(plan.dataset.days);
-    let shown = null;
-    let raf = 0;
-
-    const showPrice = (target, animate) => {
-      cancelAnimationFrame(raf);
-      if (!animate || reduceMotion || shown === null) { shown = target; priceEl.textContent = money(target); return; }
-      const from = shown;
-      const t0 = performance.now();
-      const step = (now) => {
-        const k = clamp((now - t0) / 520, 0, 1);
-        shown = from + (target - from) * (1 - Math.pow(1 - k, 3));
-        priceEl.textContent = money(shown);
-        if (k < 1) raf = requestAnimationFrame(step); else shown = target;
-      };
-      raf = requestAnimationFrame(step);
-      priceEl.classList.remove('is-pop');
-      void priceEl.offsetWidth;
-      priceEl.classList.add('is-pop');
-    };
-
-    const recalc = (animate) => {
-      let total = base;
-      let days = baseDays;
-      $$('.switch', plan).forEach((sw) => {
-        const on = sw.getAttribute('aria-checked') === 'true';
-        if (on) { total += Number(sw.dataset.add); days += Number(sw.dataset.days); }
-        sw.closest('.opt').classList.toggle('is-on', on);
-        const item = $(`[data-for="${sw.dataset.key}"]`, plan);
-        if (item) item.classList.toggle('off', !on);
-      });
-      const weeks = Math.max(1, Math.round(days / 5));
-      const eta = `≈ ${weeks} week${weeks === 1 ? '' : 's'}`;
-      etaEl.textContent = eta;
-      showPrice(total, animate);
-      if (animate && liveEl) liveEl.textContent = `Estimate ${money(total)}, about ${weeks} week${weeks === 1 ? '' : 's'}`;
-    };
-
-    plan.addEventListener('click', (e) => {
-      const row = e.target.closest('.opt');
-      if (!row || !plan.contains(row)) return;
-      const sw = $('.switch', row);
-      const on = sw.getAttribute('aria-checked') !== 'true';
-      sw.setAttribute('aria-checked', String(on));
-      recalc(true);
-      if (on) {
-        const r = sw.getBoundingClientRect();
-        burst(r.left + r.width / 2, r.top + r.height / 2);
-      }
-    });
-    recalc(false);
-  });
 })();
