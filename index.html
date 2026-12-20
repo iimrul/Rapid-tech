@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rapid Tech — Software, SaaS &amp; Business Automation Agency</title>
+  <meta name="description" content="Rapid Tech designs, builds and scales custom software, SaaS products and business automation for teams that refuse to slow down.">
+  <meta name="theme-color" content="#0465FD">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Rapid Tech — Software, SaaS &amp; Business Automation">
+  <meta property="og:description" content="Custom software, SaaS products and business automation, shipped fast.">
+  <meta property="og:image" content="assets/img/og-image.png">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    document.documentElement.classList.add('js');
+    try { if (sessionStorage.getItem('rt-intro')) document.documentElement.classList.add('no-intro'); } catch (e) {}
+  </script>
+  <script src="assets/js/main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+
+  <!-- intro curtain: plays once per browser session -->
+  <div class="intro" aria-hidden="true">
+    <img src="assets/img/logo-mark-light.png" width="369" height="250" alt="">
+    <div class="intro__bar"><i></i></div>
+    <span class="intro__num">000</span>
+  </div>
+
+  <!-- shapes reused by the floating doodles -->
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <symbol id="d-star" viewBox="0 0 24 24"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12Z"/></symbol>
+    <symbol id="d-chev" viewBox="0 0 30 28"><path d="M4 4l10 10L4 24M16 4l10 10-10 10"/></symbol>
+    <symbol id="d-plus" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></symbol>
+    <symbol id="d-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="d-squig" viewBox="0 0 60 20"><path d="M3 10c5-9 9 9 14 0s9 9 14 0 9 9 14 0 9 9 12 0"/></symbol>
+    <symbol id="d-code" viewBox="0 0 32 24"><path d="M9 4 2 12l7 8M23 4l7 8-7 8M19 2l-6 20"/></symbol>
+  </svg>
+
+  <!-- ================= Navigation ================= -->
+  <header class="nav" id="nav">
+    <a class="nav__brand" href="#top" aria-label="Rapid Tech, back to top">
+      <img class="nav__mark" src="assets/img/logo-mark.png" width="369" height="250" alt="">
+      <img class="nav__word" src="assets/img/logo-wordmark.png" width="576" height="118" alt="Rapid Tech">
+    </a>
+    <nav class="nav__links" id="menu" aria-label="Primary">
+      <a href="#services">Services</a>
+      <a href="#process">Process</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="nav__end">
+      <a class="btn btn--dark btn--sm" href="#contact">
+        Start a project
+        <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="page" id="top">
+    <main id="main">
+
+      <!-- ================= Hero ================= -->
+      <section class="hero">
+        <div class="hero__grid" aria-hidden="true"></div>
+
+        <div class="container hero__inner">
+          <span class="doodle doodle--pop" data-par="0.16" style="--x:13%;--y:-10px;--s:46px;--r:-10deg" aria-hidden="true"><svg><use href="#d-star"/></svg></span>
+          <span class="doodle" data-par="0.1" style="--x:80%;--y:-18px;--s:58px;--r:10deg;--dur:8s" aria-hidden="true"><svg><use href="#d-code"/></svg></span>
+          <span class="doodle doodle--spin" data-par="0.24" style="--x:5%;--y:250px;--s:28px;--c:var(--navy)" aria-hidden="true"><svg><use href="#d-plus"/></svg></span>
+          <span class="doodle doodle--pop" data-par="0.2" style="--x:91%;--y:236px;--s:30px;--dl:-3s" aria-hidden="true"><svg><use href="#d-ring"/></svg></span>
+          <span class="doodle" data-par="0.3" style="--x:11%;--y:338px;--s:40px;--r:-8deg;--dl:-2s" aria-hidden="true"><svg><use href="#d-chev"/></svg></span>
+          <span class="doodle" data-par="0.14" style="--x:80%;--y:344px;--s:74px;--r:-6deg;--dur:6s" aria-hidden="true"><svg><use href="#d-squig"/></svg></span>
+
+          <p class="pill reveal"><span class="pill__dot"></span>Software · SaaS · Business automation</p>
+
+          <h1 class="hero__title" data-split aria-label="Software that ships fast. Automation that never sleeps.">
+            <span class="line" data-keep>Software that ships <span class="mark" data-word>fast.</span></span>
+            <span class="line" data-keep><span class="grad" data-slices="4">Automation that never</span> <span class="rot grad" data-word data-words="sleeps.|stops.|blinks.|quits.">sleeps.</span></span>
+          </h1>
+
+          <p class="hero__sub reveal" style="--d:.25s">
+            Rapid Tech designs, builds and scales custom software, SaaS products and
+            business automation for teams that refuse to slow down.
+          </p>
+
+          <div class="hero__actions reveal" style="--d:.35s">
+            <a class="btn btn--dark" href="#contact">
+              Start a project
+              <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+            </a>
+            <a class="btn btn--ghost" href="#services">Explore services</a>
+          </div>
+        </div>
+
+        <div class="marquee reveal" style="--d:.45s">
+          <p class="sr-only">Technologies we build with: React, Next.js, TypeScript, Node.js, Python, PostgreSQL, AWS, Docker, Stripe, OpenAI, n8n, Zapier and Make.</p>
+          <div class="marquee__track" aria-hidden="true">
+            <span>React</span><span>Next.js</span><span>TypeScript</span><span>Node.js</span><span>Python</span><span>PostgreSQL</span><span>AWS</span><span>Docker</span><span>Stripe</span><span>OpenAI</span><span>n8n</span><span>Zapier</span><span>Make</span>
+          </div>
+        </div>
+
+        <!-- Orbit stage -->
+        <div class="stage-wrap">
+          <div class="stage-glow" aria-hidden="true"></div>
+
+          <a class="badge" href="#contact" aria-label="Start a project">
+            <svg class="badge__ring" viewBox="0 0 200 200" aria-hidden="true">
+              <defs><path id="badgeCircle" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0"/></defs>
+              <text><textPath href="#badgeCircle" textLength="484" lengthAdjust="spacing">Start a project ✦ Let’s build it ✦</textPath></text>
+            </svg>
+            <span class="badge__core" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+          </a>
+
+          <div class="stage" id="stage" aria-hidden="true">
+            <div class="stage__stars"></div>
+            <canvas class="stage__streaks"></canvas>
+            <i class="meteor" style="--x:8%;--y:12%;--dur:7s;--dl:1s"></i>
+            <i class="meteor" style="--x:46%;--y:4%;--dur:9s;--dl:4s"></i>
+            <i class="meteor" style="--x:62%;--y:30%;--dur:11s;--dl:6.5s"></i>
+            <div class="stage__floor"></div>
+
+            <div class="orbit">
+              <span class="ring"></span>
+              <span class="ring"></span>
+              <span class="ring"></span>
+
+              <div class="core"><i class="core__halo"></i><img src="assets/img/logo-mark.png" width="369" height="250" alt=""></div>
+
+              <div class="sat" data-ring="0" data-phase="0.5" data-speed="0.3">
+                <span class="sat__icon"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span>
+                <span><b>Software</b><small>Custom builds</small></span>
+              </div>
+              <div class="sat" data-ring="1" data-phase="2.59" data-speed="0.3">
+                <span class="sat__icon"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span>
+                <span><b>SaaS</b><small>Launch &amp; scale</small></span>
+              </div>
+              <div class="sat" data-ring="2" data-phase="4.69" data-speed="0.3">
+                <span class="sat__icon"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></span>
+                <span><b>Automation</b><small>Zero busywork</small></span>
+              </div>
+
+              <i class="spark" data-ring="0" data-phase="3.6" data-speed="0.42"></i>
+              <i class="spark" data-ring="1" data-phase="0.2" data-speed="0.3"></i>
+              <i class="spark" data-ring="1" data-phase="4.6" data-speed="0.3"></i>
+              <i class="spark" data-ring="2" data-phase="1.4" data-speed="0.21"></i>
+              <i class="spark" data-ring="2" data-phase="3.0" data-speed="0.21"></i>
+            </div>
+
+            <div class="hud hud--tl"><span class="hud__dot"></span>Rapid//OS · online</div>
+            <div class="hud hud--bl">Build → Ship → Automate</div>
+            <div class="hud hud--br"><b>Click to boost ⚡</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Why ================= -->
+      <section class="section" id="why">
+        <span class="doodle doodle--spin" data-par="0.22" style="--x:7%;--y:120px;--s:34px" aria-hidden="true"><svg><use href="#d-plus"/></svg></span>
+        <span class="doodle doodle--pop" data-par="0.14" style="--x:89%;--y:230px;--s:42px;--r:14deg;--dl:-2s" aria-hidden="true"><svg><use href="#d-star"/></svg></span>
+        <div class="container">
+          <header class="head">
+            <span class="sticker sticker--r pop" aria-hidden="true">⚡ Weekly demos</span>
+            <span class="eyebrow reveal"><span data-scramble>Why Rapid Tech</span></span>
+            <h2 class="reveal" style="--d:.08s" data-split>Engineering that <span class="grad">drives growth.</span></h2>
+            <p class="reveal" style="--d:.16s">
+              The right fit for <b>startups</b>, <b>scale-ups</b> and <b>operations-heavy teams</b>
+              that need technology to keep pace with their ambition.
+            </p>
+          </header>
+
+          <div class="why">
+            <article class="card reveal" data-spot data-tilt>
+              <div class="viz viz--sprint" aria-hidden="true">
+                <div class="sp" style="--w:34%;--sd:.15s"><span>W1</span><i><b></b></i><em>Scoped</em></div>
+                <div class="sp" style="--w:56%;--sd:.3s"><span>W2</span><i><b></b></i><em>Designed</em></div>
+                <div class="sp" style="--w:78%;--sd:.45s"><span>W3</span><i><b></b></i><em>Built</em></div>
+                <div class="sp sp--done" style="--w:100%;--sd:.6s"><span>W4</span><i><b></b></i><em>Shipped</em></div>
+              </div>
+              <h3>Speed as a standard</h3>
+              <p>Work ships in short sprints with a live demo every week, so you see progress in days, not quarters.</p>
+            </article>
+
+            <article class="card reveal" style="--d:.1s" data-spot data-tilt>
+              <div class="viz viz--auto" aria-hidden="true">
+                <div class="au au--off"><span>Manual data entry</span><i class="sw"></i></div>
+                <div class="au" style="--sd:.5s"><span>CRM auto-sync</span><i class="sw"></i></div>
+                <div class="au" style="--sd:.85s"><span>Invoice follow-ups</span><i class="sw"></i></div>
+              </div>
+              <h3>Automation-first thinking</h3>
+              <p>Before we build anything, we look for the manual work software can take off your team’s plate.</p>
+            </article>
+
+            <article class="card reveal" style="--d:.2s" data-spot data-tilt>
+              <div class="viz viz--scale" aria-hidden="true">
+                <span class="chip"><i></i>Auto-scaling on</span>
+                <svg viewBox="0 0 320 160" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="areaA" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#0465FD" stop-opacity=".32"/>
+                      <stop offset="1" stop-color="#0465FD" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <path class="area" d="M0 132 C36 128 58 120 88 114 S136 106 160 88 S208 72 232 54 S276 30 296 22 L296 160 L0 160Z" fill="url(#areaA)"/>
+                  <path class="line" pathLength="1" d="M0 132 C36 128 58 120 88 114 S136 106 160 88 S208 72 232 54 S276 30 296 22"/>
+                </svg>
+                <span class="ping"></span>
+              </div>
+              <h3>Built to scale</h3>
+              <p>Clean architecture and cloud-native infrastructure, with code and documentation you fully own.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Marquee bands ================= -->
+      <div class="bands" aria-hidden="true">
+        <div class="band band--a"><div class="band__track"><span>Build</span><span>Ship</span><span>Automate</span><span>Scale</span><span>Repeat</span></div></div>
+        <div class="band band--b"><div class="band__track"><span>Custom software</span><span>SaaS products</span><span>Business automation</span></div></div>
+      </div>
+
+      <!-- ================= Services ================= -->
+      <section class="section section--flush" id="services">
+        <div class="container">
+          <header class="head">
+            <span class="eyebrow reveal"><span data-scramble>Our services</span></span>
+            <h2 class="reveal" style="--d:.08s" data-split>Three practices. <span class="grad">One accountable team.</span></h2>
+            <p class="reveal" style="--d:.16s">
+              Use one, or combine all three into a single roadmap, designed, built and maintained under one roof.
+            </p>
+          </header>
+
+          <div class="svc-stack">
+
+            <!-- Software -->
+            <article class="svc" style="--i:0">
+              <div class="svc__body">
+                <span class="svc__index">01 / 03 — Software solutions</span>
+                <h3>Custom software, built around how you work.</h3>
+                <p>Web apps, internal tools and APIs engineered for your exact process, so the software fits the business and not the other way round.</p>
+                <ul class="tags">
+                  <li>Web &amp; mobile apps</li><li>Internal tools</li><li>APIs &amp; integrations</li><li>Legacy modernization</li>
+                </ul>
+                <a class="btn btn--light" href="#contact">Get started <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+              </div>
+              <div class="svc__visual" aria-hidden="true">
+                <div class="win">
+                  <div class="win__bar"><i></i><i></i><i></i><span>orders.service.ts</span></div>
+<pre class="code"><span class="cl" style="--l:0"><span class="ln">1</span><span class="k">export async function</span> <span class="f">createOrder</span>(input: <span class="t">OrderInput</span>) {</span><span class="cl" style="--l:1"><span class="ln">2</span>  <span class="k">const</span> order = <span class="k">await</span> db.orders.<span class="f">insert</span>(input)</span><span class="cl" style="--l:2"><span class="ln">3</span>  <span class="k">await</span> billing.<span class="f">charge</span>(order)</span><span class="cl" style="--l:3"><span class="ln">4</span>  <span class="k">await</span> events.<span class="f">publish</span>(<span class="s">'order.created'</span>, order)</span><span class="cl" style="--l:4"><span class="ln">5</span>  <span class="k">return</span> order<span class="caret"></span></span><span class="cl" style="--l:5"><span class="ln">6</span>}</span></pre>
+                </div>
+                <div class="toast toast--a">
+                  <span class="toast__ok"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+                  <span><b>Build passed</b><small>Deployed to production · 38s</small></span>
+                </div>
+                <div class="toast toast--b">
+                  <span><small>Test suite</small><b>128 / 128</b><span class="meter"><i></i></span></span>
+                </div>
+              </div>
+            </article>
+
+            <!-- SaaS -->
+            <article class="svc svc--indigo" style="--i:1">
+              <div class="svc__body">
+                <span class="svc__index">02 / 03 — SaaS development</span>
+                <h3>From first prototype to paying subscribers.</h3>
+                <p>We design, build and scale multi-tenant SaaS products with billing, roles and analytics baked in from the first commit.</p>
+                <ul class="tags">
+                  <li>MVP in weeks</li><li>Subscriptions &amp; billing</li><li>Multi-tenant architecture</li><li>Product analytics</li>
+                </ul>
+                <a class="btn btn--light" href="#contact">Get started <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+              </div>
+              <div class="svc__visual" aria-hidden="true">
+                <div class="win">
+                  <div class="win__bar"><i></i><i></i><i></i><span>app.yourproduct.com / overview</span></div>
+                  <div class="dash">
+                    <div class="kpis">
+                      <div class="kpi"><small>MRR</small><b data-count="48.2" data-dec="1" data-pre="$" data-suf="k">$48.2k</b><em>▲ 12.4%</em></div>
+                      <div class="kpi"><small>Active users</small><b data-count="3912">3,912</b><em>▲ 8.1%</em></div>
+                      <div class="kpi"><small>Churn</small><b data-count="1.3" data-dec="1" data-suf="%">1.3%</b><em>▼ 0.4%</em></div>
+                    </div>
+                    <svg class="chart" viewBox="0 0 400 150">
+                      <defs>
+                        <linearGradient id="areaB" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#6FE3FF" stop-opacity=".35"/>
+                          <stop offset="1" stop-color="#6FE3FF" stop-opacity="0"/>
+                        </linearGradient>
+                      </defs>
+                      <g class="chart__grid"><path d="M0 30H400M0 70H400M0 110H400"/></g>
+                      <path class="area" d="M0 124 C25 120 30 110 50 110 S80 116 100 113 S130 90 150 90 S180 96 200 93 S230 66 250 65 S280 60 300 58 S330 36 350 34 S385 24 400 20 L400 150 L0 150Z" fill="url(#areaB)"/>
+                      <path class="line" pathLength="1" d="M0 124 C25 120 30 110 50 110 S80 116 100 113 S130 90 150 90 S180 96 200 93 S230 66 250 65 S280 60 300 58 S330 36 350 34 S385 24 400 20"/>
+                    </svg>
+                    <div class="seg"><span>Starter</span><span class="on">Pro</span><span>Enterprise</span></div>
+                  </div>
+                </div>
+                <div class="toast toast--a">
+                  <span class="toast__ok"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+                  <span><b>New subscription</b><small>Pro plan · billed monthly</small></span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Automation -->
+            <article class="svc svc--cyan" style="--i:2">
+              <div class="svc__body">
+                <span class="svc__index">03 / 03 — Business automation</span>
+                <h3>Hand the repetitive work to software.</h3>
+                <p>We connect your tools and automate the workflows between them, so your team spends its time on work that actually needs people.</p>
+                <ul class="tags">
+                  <li>Workflow automation</li><li>CRM &amp; ERP sync</li><li>AI agents</li><li>Reporting pipelines</li>
+                </ul>
+                <a class="btn btn--light" href="#contact">Get started <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+              </div>
+              <div class="svc__visual" aria-hidden="true">
+                <svg class="flow" viewBox="0 0 460 392">
+                  <defs>
+                    <linearGradient id="nodeIcon" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#6FE3FF"/><stop offset="1" stop-color="#0465FD"/>
+                    </linearGradient>
+                  </defs>
+
+                  <path class="wire" id="w1" d="M230 66V108"/>
+                  <path class="wire" id="w2" d="M230 164C230 194 110 186 110 216"/>
+                  <path class="wire" id="w3" d="M230 164C230 194 350 186 350 216"/>
+                  <path class="wire" id="w4" d="M110 272C110 302 230 294 230 324"/>
+                  <path class="wire" id="w5" d="M350 272C350 302 230 294 230 324"/>
+
+                  <g class="n" style="--t:0s" transform="translate(130 10)"><rect width="200" height="56" rx="16"/><circle cx="28" cy="28" r="14"/><text class="t" x="52" y="25">New lead captured</text><text class="s" x="52" y="42">TRIGGER · WEB FORM</text></g>
+                  <g class="n" style="--t:1.08s" transform="translate(130 108)"><rect width="200" height="56" rx="16"/><circle cx="28" cy="28" r="14"/><text class="t" x="52" y="25">Qualify &amp; score</text><text class="s" x="52" y="42">AI AGENT</text></g>
+                  <g class="n" style="--t:2.48s" transform="translate(10 216)"><rect width="200" height="56" rx="16"/><circle cx="28" cy="28" r="14"/><text class="t" x="52" y="25">Create deal</text><text class="s" x="52" y="42">CRM</text></g>
+                  <g class="n" style="--t:2.48s" transform="translate(250 216)"><rect width="200" height="56" rx="16"/><circle cx="28" cy="28" r="14"/><text class="t" x="52" y="25">Send proposal</text><text class="s" x="52" y="42">EMAIL</text></g>
+                  <g class="n n--end" style="--t:3.87s" transform="translate(130 324)"><rect width="200" height="56" rx="16"/><circle cx="28" cy="28" r="14"/><text class="t" x="52" y="25">Notify the team</text><text class="s" x="52" y="42">CHAT · DONE</text></g>
+
+                  <!-- one 4.5s cycle: the pulse runs trigger → agent, splits, then rejoins -->
+                  <circle class="pulse" r="4.5" opacity="0">
+                    <animateMotion dur="4.5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.24;1" keyPoints="0;1;1"><mpath href="#w1"/></animateMotion>
+                    <animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.24;0.27;1"/>
+                  </circle>
+                  <circle class="pulse" r="4.5" opacity="0">
+                    <animateMotion dur="4.5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.27;0.55;1" keyPoints="0;0;1;1"><mpath href="#w2"/></animateMotion>
+                    <animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.26;0.28;0.55;0.58;1"/>
+                  </circle>
+                  <circle class="pulse" r="4.5" opacity="0">
+                    <animateMotion dur="4.5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.27;0.55;1" keyPoints="0;0;1;1"><mpath href="#w3"/></animateMotion>
+                    <animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.26;0.28;0.55;0.58;1"/>
+                  </circle>
+                  <circle class="pulse" r="4.5" opacity="0">
+                    <animateMotion dur="4.5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.58;0.86;1" keyPoints="0;0;1;1"><mpath href="#w4"/></animateMotion>
+                    <animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.57;0.59;0.86;0.89;1"/>
+                  </circle>
+                  <circle class="pulse" r="4.5" opacity="0">
+                    <animateMotion dur="4.5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.58;0.86;1" keyPoints="0;0;1;1"><mpath href="#w5"/></animateMotion>
+                    <animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.57;0.59;0.86;0.89;1"/>
+                  </circle>
+                </svg>
+                <div class="toast toast--c">
+                  <span><small>Manual steps</small><b>0 of 5</b></span>
+                </div>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Process ================= -->
+      <section class="section" id="process">
+        <span class="doodle" data-par="0.18" style="--x:8%;--y:150px;--s:44px;--r:-10deg" aria-hidden="true"><svg><use href="#d-chev"/></svg></span>
+        <span class="doodle doodle--pop doodle--spin" data-par="0.26" style="--x:90%;--y:110px;--s:30px" aria-hidden="true"><svg><use href="#d-plus"/></svg></span>
+        <div class="container">
+          <header class="head">
+            <span class="sticker sticker--l sticker--white pop" aria-hidden="true">No black boxes</span>
+            <span class="eyebrow reveal"><span data-scramble>How we work</span></span>
+            <h2 class="reveal" style="--d:.08s" data-split>Our process, <span class="grad">step by step.</span></h2>
+            <p class="reveal" style="--d:.16s">A clear path from first call to live product. No black boxes, no surprises.</p>
+          </header>
+
+          <div class="board" id="board">
+            <svg class="board__path" aria-hidden="true">
+              <path class="board__track"/>
+              <path class="board__progress"/>
+              <circle class="board__tip" r="6"/>
+            </svg>
+            <ol class="notes">
+              <li class="note drop" style="--rot:2deg">
+                <span class="note__pin" aria-hidden="true"></span>
+                <span class="note__num">01</span>
+                <h3>Discover</h3>
+                <p>A focused call to map your goals, your users and the bottlenecks slowing you down.</p>
+              </li>
+              <li class="note drop" style="--rot:-2.5deg">
+                <span class="note__pin" aria-hidden="true"></span>
+                <span class="note__num">02</span>
+                <h3>Blueprint</h3>
+                <p>We turn the findings into architecture, UX flows and a fixed-scope roadmap you approve.</p>
+              </li>
+              <li class="note drop" style="--rot:1.5deg">
+                <span class="note__pin" aria-hidden="true"></span>
+                <span class="note__num">03</span>
+                <h3>Build</h3>
+                <p>Weekly sprints with live demos, so you watch working software take shape.</p>
+              </li>
+              <li class="note drop" style="--rot:-2deg">
+                <span class="note__pin" aria-hidden="true"></span>
+                <span class="note__num">04</span>
+                <h3>Launch &amp; scale</h3>
+                <p>We deploy, monitor and keep improving, with automation wired in from day one.</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Pricing ================= -->
+      <section class="section section--flush" id="pricing">
+        <span class="doodle doodle--pop" data-par="0.2" style="--x:9%;--y:40px;--s:38px;--r:8deg" aria-hidden="true"><svg><use href="#d-star"/></svg></span>
+        <span class="doodle" data-par="0.12" style="--x:86%;--y:120px;--s:70px;--r:8deg;--dur:6s" aria-hidden="true"><svg><use href="#d-squig"/></svg></span>
+        <div class="container">
+          <header class="head">
+            <span class="sticker sticker--r sticker--blue pop" aria-hidden="true">Fixed quotes ✦</span>
+            <span class="eyebrow reveal"><span data-scramble>Pricing</span></span>
+            <h2 class="reveal" style="--d:.08s" data-split>Configure <span class="grad">your build.</span></h2>
+            <p class="reveal" style="--d:.16s">Switch options on and off to see a live estimate. Every project gets a fixed quote before work begins.</p>
+          </header>
+
+          <div class="plans">
+
+            <article class="plan reveal" data-plan data-base="1500" data-days="10" data-spot>
+              <div class="plan__config">
+                <span class="plan__tag">Plan 01</span>
+                <h3>Automation Sprint</h3>
+                <p class="plan__lede">One core workflow, mapped and automated end to end.</p>
+
+                <div class="opt">
+                  <div><strong>Tool integrations</strong><span>Connect your CRM, inbox and spreadsheets</span></div>
+                  <em>+$600</em>
+                  <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Tool integrations" data-key="a1" data-add="600" data-days="3"></button>
+                </div>
+                <div class="opt">
+                  <div><strong>AI agent in the loop</strong><span>Classify, draft and route without a human</span></div>
+                  <em>+$900</em>
+                  <button class="switch" type="button" role="switch" aria-checked="false" aria-label="AI agent in the loop" data-key="a2" data-add="900" data-days="5"></button>
+                </div>
+                <div class="opt">
+                  <div><strong>Monitoring dashboard</strong><span>See every run, error and hour saved</span></div>
+                  <em>+$500</em>
+                  <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Monitoring dashboard" data-key="a3" data-add="500" data-days="3"></button>
+                </div>
+                <div class="opt">
+                  <div><strong>Fast-track delivery</strong><span>A dedicated team to ship it sooner</span></div>
+                  <em>+$400</em>
+                  <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Fast-track delivery" data-key="a4" data-add="400" data-days="-4"></button>
+                </div>
+              </div>
+
+              <aside class="quote" data-tilt>
+                <span class="quote__label">Estimated from</span>
+                <div class="quote__price" data-total>$2,100</div>
+                <span class="quote__meta">One-time project · <span data-eta>≈ 3 weeks</span></span>
+                <span class="sr-only" aria-live="polite" data-live></span>
+                <ul class="quote__list">
+                  <li>Workflow audit &amp; mapping</li>
+                  <li>Build, testing &amp; handover</li>
+                  <li data-for="a1">Tool integrations</li>
+                  <li data-for="a2" class="off">AI agent in the loop</li>
+                  <li data-for="a3" class="off">Monitoring dashboard</li>
+                  <li data-for="a4" class="off">Fast-track delivery</li>
+                </ul>
+                <a class="btn btn--dark btn--block" href="#contact">Book a 30-min call <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+              </aside>
+            </article>
+
+            <article class="plan reveal" data-plan data-base="6000" data-days="30" data-spot>
+              <div class="plan__config">
+                <span class="plan__tag">Plan 02</span>
+                <h3>SaaS MVP</h3>
+                <p class="plan__lede">A production-ready first version of your product, ready for real users.</p>
+
+                <div class="opt">
+                  <div><strong>UI/UX design</strong><span>Brand-aligned interface and design system</span></div>
+                  <em>+$2,000</em>
+                  <button class="switch" type="button" role="switch" aria-checked="true" aria-label="UI/UX design" data-key="b1" data-add="2000" data-days="10"></button>
+                </div>
+                <div class="opt">
+                  <div><strong>Payments &amp; subscriptions</strong><span>Plans, trials, invoices and billing portal</span></div>
+                  <em>+$1,200</em>
+                  <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Payments and subscriptions" data-key="b2" data-add="1200" data-days="5"></button>
+                </div>
+                <div class="opt">
+                  <div><strong>Admin &amp; analytics</strong><span>Back-office dashboard with product metrics</span></div>
+                  <em>+$1,500</em>
+                  <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Admin and analytics" data-key="b3" data-add="1500" data-days="5"></button>
+                </div>
+                <div class="opt">
+                  <div><strong>Fast-track delivery</strong><span>A dedicated team to ship it sooner</span></div>
+                  <em>+$1,500</em>
+                  <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Fast-track delivery" data-key="b4" data-add="1500" data-days="-10"></button>
+                </div>
+              </div>
+
+              <aside class="quote" data-tilt>
+                <span class="quote__label">Estimated from</span>
+                <div class="quote__price" data-total>$9,200</div>
+                <span class="quote__meta">One-time project · <span data-eta>≈ 9 weeks</span></span>
+                <span class="sr-only" aria-live="polite" data-live></span>
+                <ul class="quote__list">
+                  <li>Auth, roles &amp; core features</li>
+                  <li>Cloud deployment &amp; CI/CD</li>
+                  <li data-for="b1">UI/UX design</li>
+                  <li data-for="b2">Payments &amp; subscriptions</li>
+                  <li data-for="b3" class="off">Admin &amp; analytics</li>
+                  <li data-for="b4" class="off">Fast-track delivery</li>
+                </ul>
+                <a class="btn btn--dark btn--block" href="#contact">Book a 30-min call <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+              </aside>
+            </article>
+
+            <article class="custom reveal">
+              <div>
+                <span class="plan__tag">Plan 03</span>
+                <h3>Custom software</h3>
+                <p>Complex platforms, deep integrations and enterprise systems, scoped to your requirements.</p>
+              </div>
+              <a class="btn btn--light" href="#contact">Get a custom quote <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+            </article>
+
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= Contact + footer ================= -->
+    <div class="finale">
+      <div class="band band--solo" aria-hidden="true"><div class="band__track"><span>Let’s build</span><span>Let’s ship</span><span>Let’s automate</span></div></div>
+      <div class="finale__dusk" aria-hidden="true"></div>
+      <div class="planet">
+        <section class="container finale__inner" id="contact">
+          <span class="eyebrow eyebrow--dark reveal"><span data-scramble>Let’s build</span></span>
+          <h2 class="reveal" style="--d:.08s" data-split>Let’s talk about<br>your project.</h2>
+          <p class="reveal" style="--d:.16s">A focused 30-minute call to see if we’re a good fit. No pressure, just clarity.</p>
+          <div class="finale__actions reveal" style="--d:.24s">
+            <a class="btn btn--light btn--lg" data-book href="mailto:hello@rapidtech.example?subject=Project%20inquiry">
+              Book a discovery call
+              <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+            </a>
+            <span class="finale__or">or email <a data-email href="mailto:hello@rapidtech.example">hello@rapidtech.example</a></span>
+          </div>
+        </section>
+
+        <footer class="container footer">
+          <a class="footer__brand" href="#top" aria-label="Rapid Tech, back to top">
+            <img src="assets/img/logo-mark-light.png" width="369" height="250" alt="">
+            <img src="assets/img/logo-wordmark-light.png" width="576" height="118" alt="Rapid Tech">
+          </a>
+          <nav class="footer__links" aria-label="Footer">
+            <a href="#services">Services</a>
+            <a href="#process">Process</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#contact">Contact</a>
+          </nav>
+          <p class="footer__legal">© <span data-year>2026</span> Rapid Tech. All rights reserved.</p>
+        </footer>
+
+        <div class="wordmark-xl" aria-hidden="true">RAPID TECH</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

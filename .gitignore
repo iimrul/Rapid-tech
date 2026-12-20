@@ -1,0 +1,3 @@
+# local tooling and crash dumps, not part of the site
+.claude/
+*.stackdump
