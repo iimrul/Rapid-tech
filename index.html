@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rapid Tech — Software, SaaS, Automation &amp; Marketing Agency</title>
   <meta name="description" content="Rapid Tech designs, builds, automates and markets digital products: custom software, SaaS, business automation and marketing from one team.">
-  <meta name="theme-color" content="#0E203B">
+  <meta name="theme-color" content="#090E18">
   <!-- Share previews need full addresses. If the site moves to its own domain, change the four URLs below. -->
   <link rel="canonical" href="https://iimrul.github.io/Rapid-tech/">
   <meta property="og:type" content="website">
@@ -166,9 +166,11 @@
           <header class="head">
             <p class="eyebrow reveal"><b><span data-scramble>Network map</span></b><em>Services</em></p>
             <h2 class="reveal" data-split>Four lines. <span class="hl">One network.</span></h2>
-            <p class="lede reveal" style="--d:.1s">Ride one line or change between them. Every route runs through the same team, so software, product, automation and marketing stay connected.</p>
+            <p class="lede reveal" style="--d:.1s">Keep scrolling to ride each line in turn. Every route runs through the same team, so software, product, automation and marketing stay connected.</p>
           </header>
 
+          <!-- the page scroll steps through the four lines (see "Network map" in main.js) -->
+          <div class="netpin" id="netpin">
           <div class="net reveal" id="net" data-active="1">
             <div class="net__tabs" role="tablist" aria-label="Service lines">
               <button class="ltab" type="button" role="tab" id="ltab-1" aria-controls="lpanel-1" aria-selected="true" data-line="1"><i class="bul bul--1" aria-hidden="true">1</i>Software</button>
@@ -178,7 +180,7 @@
             </div>
 
             <div class="net__map">
-              <p class="net__legend" aria-hidden="true"><span>Rapid Tech network</span><span>Not to scale. Very much on time.</span></p>
+              <p class="net__legend" aria-hidden="true"><span>Rapid Tech network</span><span id="netHint">Not to scale. Very much on time.</span></p>
               <svg class="map" viewBox="0 0 840 640" role="img" aria-label="Network map of four service lines: Software, SaaS, Automation and Marketing. All four connect, and the Marketing line loops around the other three.">
                 <path class="river" d="M860 10C730 40 700 190 610 262S380 380 300 520 110 600-20 624"/>
 
@@ -189,10 +191,10 @@
                 <path class="ln ln--4" id="p4" pathLength="1" d="M260 180H580A40 40 0 0 1 620 220V420A40 40 0 0 1 580 460H260A40 40 0 0 1 220 420V220A40 40 0 0 1 260 180Z"/>
 
                 <!-- highlight for the selected line -->
-                <path class="hi hi--1" d="M40 320H800"/>
-                <path class="hi hi--2" d="M60 60H140Q160 60 174 74L586 486Q600 500 620 500H800"/>
-                <path class="hi hi--3" d="M60 580H140Q160 580 174 566L586 154Q600 140 620 140H800"/>
-                <path class="hi hi--4" d="M260 180H580A40 40 0 0 1 620 220V420A40 40 0 0 1 580 460H260A40 40 0 0 1 220 420V220A40 40 0 0 1 260 180Z"/>
+                <path class="hi hi--1" pathLength="1" d="M40 320H800"/>
+                <path class="hi hi--2" pathLength="1" d="M60 60H140Q160 60 174 74L586 486Q600 500 620 500H800"/>
+                <path class="hi hi--3" pathLength="1" d="M60 580H140Q160 580 174 566L586 154Q600 140 620 140H800"/>
+                <path class="hi hi--4" pathLength="1" d="M260 180H580A40 40 0 0 1 620 220V420A40 40 0 0 1 580 460H260A40 40 0 0 1 220 420V220A40 40 0 0 1 260 180Z"/>
 
                 <!-- trains -->
                 <g class="trains trains--1">
@@ -331,6 +333,7 @@
                 <a class="btn btn--dark" href="#contact">Get started<svg class="btn__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
               </article>
             </div>
+          </div>
           </div>
         </div>
       </section>
