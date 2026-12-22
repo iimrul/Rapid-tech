@@ -59,6 +59,15 @@
     splitNode(el);
   });
 
+  /* ---- Board ticker: greets you by your own clock ---- */
+  const depMarq = $('.dep__ticker .marq');
+  if (depMarq) {
+    const h = new Date().getHours();
+    const hello = document.createElement('span');
+    hello.textContent = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 22 ? 'Good evening' : 'Night service running';
+    depMarq.prepend(hello);
+  }
+
   /* ---- Scrolling tickers: repeat the content so the loop is seamless ---- */
   $$('.marq').forEach(m => { m.innerHTML = m.innerHTML.repeat(4); });
 
@@ -189,9 +198,11 @@
   const reflip = f => { f.cells.forEach(c => { c.dataset.to = '?'; }); setFlaps(f, f.now); };
   let boardLive = false;
   let boardVisible = true;
+  let askLine = 0;            // "Where to?": the line the visitor picked, 0 for none
+  let paintAsk = () => {};    // filled in further down, once the lines are known
   const boardIn = () => {
     flaps.forEach((f, i) => setTimeout(() => setFlaps(f, f.text, !lively), lively ? 200 + Math.floor(i / 3) * 220 : 0));
-    setTimeout(() => { boardLive = true; }, 2200);
+    setTimeout(() => { boardLive = true; paintAsk(); }, 2200);
   };
   const board = $('#board');
   if (board && 'IntersectionObserver' in window) {
@@ -199,7 +210,7 @@
   }
   if (lively) {
     setInterval(() => {
-      if (!boardLive || !boardVisible || document.hidden) return;
+      if (!boardLive || !boardVisible || document.hidden || askLine) return;   // a picked line keeps its status
       const pool = flaps.filter(f => f.cycle);
       const f = pool[(Math.random() * pool.length) | 0];
       f.ci = (f.ci + 1) % f.cycle.length;
@@ -333,6 +344,82 @@
     e.preventDefault();
     netSteps.go(+row.dataset.line - 1);
   }));
+
+  /* ---- "Where to?": pick a goal and the board points you to a line ---- */
+  const chips = $$('.chip');
+  const askAns = $('#askAns'), askSay = $('#askSay'), askRide = $('#askRide');
+  const askRest = askAns ? askAns.textContent : '';
+  const depRows = $$('.dep__row');
+  paintAsk = () => {
+    if (!boardLive || !askLine) return;
+    depRows.forEach(row => {
+      const on = +row.dataset.line === askLine;
+      const status = flaps.find(f => f.cycle && row.contains(f.el));
+      if (status) setFlaps(status, on ? 'Boarding' : 'On time', !lively);
+      if (on && lively) flaps.filter(f => !f.cycle && row.contains(f.el)).forEach(reflip);
+    });
+  };
+  const ask = line => {
+    askLine = line === askLine ? 0 : line;   // the same choice again clears it
+    const name = askLine ? lineNames[askLine - 1] : '';
+    chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.line === askLine));
+    depRows.forEach(row => row.classList.toggle('is-pick', +row.dataset.line === askLine));
+    askAns.textContent = askLine ? `Now boarding · Line ${askLine} · ${name} · Platform ${askLine}` : askRest;
+    askAns.parentNode.classList.toggle('is-set', askLine > 0);
+    askSay.textContent = askLine ? `Line ${askLine}, ${name}, is your line.` : '';
+    askRide.hidden = !askLine;
+    if (askLine) {
+      $('span', askRide).textContent = `Ride Line ${askLine}`;
+      scramble(askAns);
+    }
+    paintAsk();
+  };
+  if (askAns && askSay && askRide) {
+    chips.forEach(c => c.addEventListener('click', () => ask(+c.dataset.line)));
+    askRide.addEventListener('click', () => netSteps.go(askLine - 1));
+  }
+
+  /* ---- Hero tracks: catch a train on each line (a small pointer game) ---- */
+  const floatTag = (x, y, text) => {
+    const t = document.createElement('i');
+    t.className = 'tag';
+    t.textContent = text;
+    t.style.left = clamp(x, 90, innerWidth - 90) + 'px';
+    t.style.top = (y - 16) + 'px';
+    document.body.appendChild(t);
+    t.animate([
+      { opacity: 0, transform: 'translateY(8px)' },
+      { opacity: 1, transform: 'translateY(0)', offset: 0.18 },
+      { opacity: 1, transform: 'translateY(-10px)', offset: 0.75 },
+      { opacity: 0, transform: 'translateY(-22px)' }
+    ], { duration: 1200, easing: 'ease-out' }).onfinish = () => t.remove();
+  };
+  const catchEl = $('#catch');
+  const gameTracks = $('.hero .tracks');
+  if (catchEl && gameTracks && lively && document.body.animate) {
+    const catchMsg = $('#catchMsg'), catchN = $('#catchN');
+    const trks = $$('.trk', gameTracks);
+    const caught = new Set();
+    catchEl.classList.add('is-live');
+    gameTracks.classList.add('is-game');
+    gameTracks.addEventListener('pointerdown', e => {
+      const car = e.target.closest('.car');
+      if (!car) return;
+      const i = trks.indexOf(car.parentNode);
+      const line = `Line ${i + 1} · ${lineNames[i]}`;
+      car.animate([{ scale: '1 1' }, { scale: '1.3 2.6' }, { scale: '1 1' }], { duration: 420, easing: 'cubic-bezier(.2, 1.5, .35, 1)' });
+      floatTag(e.clientX, e.clientY, line);
+      if (caught.has(i)) return;
+      caught.add(i);
+      car.parentNode.classList.add('is-caught');
+      catchN.textContent = `${caught.size}/${trks.length}`;
+      if (caught.size < trks.length) { catchMsg.textContent = `${line} caught`; return; }
+      catchMsg.textContent = 'All four caught. Told you we run fast.';
+      catchEl.classList.add('is-done');
+      burst(e.clientX, e.clientY);
+    });
+  }
+
   const map = $('.map');
   if (reduceMotion && map && map.pauseAnimations) map.pauseAnimations();
 
@@ -388,6 +475,62 @@
   const navLinks = $$('.bar__links a');
   let secTops = [];
   let curSec = -1;
+
+  /* ---- Day pass (in the terminus): a stop is punched once you have spent a moment
+     there, so a stop you jumped past stays open and links back to it ---- */
+  const pass = $('#pass');
+  const passStops = $$('.pass__stops li');
+  const passCount = $('#passCount'), passNote = $('#passNote');
+  const passRest = passNote ? passNote.textContent : '';
+  let punched = secIds.map(() => false);
+  try {
+    const saved = sessionStorage.getItem('rt-pass') || '';
+    if (saved.length === punched.length) punched = saved.split('').map(c => c === '1');
+  } catch (e) {}
+  const listOf = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+  const paintPass = () => {
+    if (!pass) return;
+    const left = secNames.filter((name, i) => !punched[i]);
+    const done = punched.length - left.length;
+    passStops.forEach((li, i) => {
+      li.classList.toggle('is-on', punched[i]);
+      $('a', li).setAttribute('aria-label', `${secNames[i]}: ${punched[i] ? 'visited' : 'not visited yet'}`);
+    });
+    passCount.textContent = `${done} of ${punched.length} stops`;
+    pass.classList.toggle('is-done', !left.length);
+    passNote.textContent = !left.length ? 'Pass complete. You’ve ridden the whole network.'
+      : !done ? passRest
+      : left.length === 1 ? `One stop left: ${left[0]}.`
+      : `${left.length} stops left: ${listOf(left)}. Pick one to ride it.`;
+  };
+  const punch = i => {
+    if (!pass || punched[i] || document.hidden) return;
+    punched[i] = true;
+    try { sessionStorage.setItem('rt-pass', punched.map(p => (p ? '1' : '0')).join('')); } catch (e) {}
+    paintPass();
+    if (!punched.every(Boolean)) return;
+    const r = pass.getBoundingClientRect();
+    if (r.top < innerHeight && r.bottom > 0) burst(r.left + r.width / 2, r.top + r.height / 2);
+  };
+  /* the last stop is punched while you are looking at the pass, so you see it happen */
+  const lastStop = secIds.length - 1;
+  const watchPass = pass && 'IntersectionObserver' in window;
+  if (watchPass) {
+    let seen = 0;
+    new IntersectionObserver(entries => {
+      clearTimeout(seen);
+      if (entries[0].isIntersecting) seen = setTimeout(() => punch(lastStop), 1100);
+    }, { threshold: 0.6 }).observe(pass);
+  }
+  let dwell = 0;
+  const armPunch = i => {
+    clearTimeout(dwell);
+    if (i < 0 || (watchPass && i === lastStop)) return;
+    dwell = setTimeout(() => { if (i === curSec) punch(i); }, 1400);
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) armPunch(curSec); });
+  paintPass();
+
   function measure() {
     const max = Math.max(1, root.scrollHeight - innerHeight);
     let prev = 0;
@@ -409,6 +552,7 @@
     railEl.style.setProperty('--f', ((i + t) / last).toFixed(4));
     if (i === curSec) return;
     curSec = i;
+    armPunch(i);
     railStops.forEach((li, k) => li.classList.toggle('is-on', k <= i));
     navLinks.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + secIds[i]));
     if (nextStop) {
@@ -458,6 +602,20 @@
     $$('.ticketwrap').forEach(w => printed.observe(w));
   };
 
+  /* ---- Your name on the ticket: typed once, printed on all three ---- */
+  let passenger = '';
+  const mailers = [];
+  const paxInputs = $$('[data-pax]');
+  paxInputs.forEach(inp => {
+    inp.addEventListener('input', () => {
+      passenger = inp.value.replace(/\s+/g, ' ').trim();
+      paxInputs.forEach(o => { if (o !== inp) o.value = inp.value; });
+      mailers.forEach(m => m());
+    });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+    inp.addEventListener('change', () => { if (passenger) printTicket(inp.closest('.fare')); });
+  });
+
   $$('[data-plan]').forEach(plan => {
     const base = +plan.dataset.base;
     const baseDays = +plan.dataset.days;
@@ -467,6 +625,24 @@
     const live = $('[data-live]', plan);
     const priceEl = $('.ticket__price', plan);
     const monthly = !!$('.ticket__price small', plan);
+    const book = $('[data-book]', plan);
+    const planName = $('.ticket__plan', plan).textContent.trim();
+    let quote = '';
+    /* with no booking link set, "Book a call" opens an email that carries this ticket */
+    const setMail = () => {
+      if (!book || SITE.bookingUrl) return;
+      const picked = switches.filter(sw => sw.getAttribute('aria-checked') === 'true').map(sw => sw.getAttribute('aria-label'));
+      const body = [
+        'Hi Rapid Tech,',
+        '',
+        `${passenger ? `I'm ${passenger}. ` : ''}I'd like to talk about ${planName}.`,
+        '',
+        `Add-ons: ${picked.length ? picked.join(', ') : 'none'}`,
+        `Estimate shown on your site: ${quote}`,
+      ].join('\r\n');
+      book.href = `mailto:${SITE.email}?subject=${encodeURIComponent('Project inquiry: ' + planName)}&body=${encodeURIComponent(body)}`;
+    };
+    mailers.push(setMail);
     let shown = null;
     let raf = 0;
     const calc = announce => {
@@ -482,6 +658,8 @@
       const weeks = Math.max(1, Math.ceil(days / 5));
       const eta = `≈ ${weeks} week${weeks === 1 ? '' : 's'}`;
       etaEl.textContent = eta;
+      quote = `${money(total)}${monthly ? ' per month' : ''}, ${eta}`;
+      setMail();
       cancelAnimationFrame(raf);
       if (shown === null || !lively) {
         shown = total;
@@ -514,6 +692,24 @@
     }));
     calc(false);
   });
+
+  /* ---- The ticket leans toward the pointer and catches the light ---- */
+  if (lively && canHover) {
+    $$('.ticketwrap').forEach(wrap => {
+      const ticket = $('.ticket', wrap);
+      wrap.addEventListener('pointermove', e => {
+        const r = wrap.getBoundingClientRect();
+        const px = clamp((e.clientX - r.left) / r.width);
+        const py = clamp((e.clientY - r.top) / r.height);
+        ticket.style.setProperty('--ry', ((px - 0.5) * 9).toFixed(2) + 'deg');
+        ticket.style.setProperty('--rx', ((0.5 - py) * 7).toFixed(2) + 'deg');
+        ticket.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+        ticket.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+        wrap.classList.add('is-tilt');
+      });
+      wrap.addEventListener('pointerleave', () => wrap.classList.remove('is-tilt'));
+    });
+  }
 
   /* ---- Footer nameplate: letters lift as the pointer passes ---- */
   const plate = $('.plate');

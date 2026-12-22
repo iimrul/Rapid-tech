@@ -146,12 +146,29 @@
                 <span class="flaps flaps--s" data-n="8" data-cycle="ON TIME|BOARDING">On time</span>
               </a></li>
             </ol>
+            <!-- "Where to?": pick a goal and the board points you to a line (see main.js) -->
+            <div class="dep__ask">
+              <div class="dep__pick" role="group" aria-labelledby="askQ">
+                <p class="dep__q" id="askQ">Where to?</p>
+                <button class="chip" type="button" data-line="1" aria-pressed="false">A tool built for my team</button>
+                <button class="chip" type="button" data-line="2" aria-pressed="false">A product to launch</button>
+                <button class="chip" type="button" data-line="3" aria-pressed="false">Less manual work</button>
+                <button class="chip" type="button" data-line="4" aria-pressed="false">More customers</button>
+              </div>
+              <p class="dep__ans">
+                <span id="askAns" aria-hidden="true">Pick one and the board finds your line</span>
+                <span class="sr" id="askSay" aria-live="polite"></span>
+                <button class="btn btn--blue btn--sm" type="button" id="askRide" hidden><span>Ride this line</span><svg class="btn__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              </p>
+            </div>
             <div class="dep__ticker" aria-hidden="true">
               <div class="marq"><span>All lines running</span><span>Fixed quotes</span><span>Weekly demos</span><span>No black boxes</span><span>You own the code</span></div>
             </div>
           </div>
         </div>
 
+        <!-- a small pointer game: catch a train on each of the four lines (see main.js) -->
+        <p class="catch" id="catch" aria-hidden="true"><span id="catchMsg">Catch a train on each line</span><b id="catchN">0/4</b></p>
         <div class="tracks" aria-hidden="true">
           <span class="trk trk--1"><i class="car" style="--dur:9s"></i><i class="car" style="--dur:9s;--dl:-4.5s"></i></span>
           <span class="trk trk--2"><i class="car" style="--dur:13s;--dl:-3s"></i></span>
@@ -460,6 +477,7 @@
                   <div class="ticket__main">
                     <p class="ticket__brand"><img src="assets/img/logo-mark.png" width="369" height="250" alt=""><span>Rapid Tech</span><em>Single</em></p>
                     <p class="ticket__plan">Automation Sprint</p>
+                    <label class="ticket__pax"><span>Passenger</span><input type="text" data-pax maxlength="22" placeholder="Your name here" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
                     <ul class="ticket__list">
                       <li>Workflow audit &amp; mapping</li>
                       <li>Build, testing &amp; handover</li>
@@ -516,6 +534,7 @@
                   <div class="ticket__main">
                     <p class="ticket__brand"><img src="assets/img/logo-mark.png" width="369" height="250" alt=""><span>Rapid Tech</span><em>Single</em></p>
                     <p class="ticket__plan">SaaS MVP</p>
+                    <label class="ticket__pax"><span>Passenger</span><input type="text" data-pax maxlength="22" placeholder="Your name here" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
                     <ul class="ticket__list">
                       <li>Architecture &amp; core build</li>
                       <li>Auth, roles &amp; deployment</li>
@@ -572,6 +591,7 @@
                   <div class="ticket__main">
                     <p class="ticket__brand"><img src="assets/img/logo-mark.png" width="369" height="250" alt=""><span>Rapid Tech</span><em>Season pass</em></p>
                     <p class="ticket__plan">Growth Engine</p>
+                    <label class="ticket__pax"><span>Passenger</span><input type="text" data-pax maxlength="22" placeholder="Your name here" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
                     <ul class="ticket__list">
                       <li>Strategy &amp; channel plan</li>
                       <li>Monthly report &amp; review call</li>
@@ -621,6 +641,19 @@
         <div class="terminus__actions reveal" style="--d:.18s">
           <a class="btn btn--pop btn--lg" href="mailto:hello@rapidtech.example?subject=Project%20inquiry" data-book>Book a discovery call<svg class="btn__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           <span class="terminus__or">or email <a href="mailto:hello@rapidtech.example" data-email>hello@rapidtech.example</a></span>
+        </div>
+        <!-- day pass: a stop is punched once you have spent a moment there (see main.js) -->
+        <div class="pass reveal" id="pass" style="--d:.26s">
+          <p class="pass__head"><b>Day pass</b><span id="passCount">0 of 6 stops</span></p>
+          <ol class="pass__stops">
+            <li><a href="#top"><i></i>Platform</a></li>
+            <li><a href="#lines"><i></i>Services</a></li>
+            <li><a href="#charter"><i></i>Why us</a></li>
+            <li><a href="#route"><i></i>Process</a></li>
+            <li><a href="#fares"><i></i>Pricing</a></li>
+            <li><a href="#contact"><i></i>Contact</a></li>
+          </ol>
+          <p class="pass__note" id="passNote">Each stop is punched once you’ve spent a moment there.</p>
         </div>
       </section>
 
