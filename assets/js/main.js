@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Rapid Tech — site interactions ("Rapid Transit")
+   Rapid Tech — site interactions
    ========================================================================== */
 (() => {
   'use strict';
@@ -11,6 +11,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const pad2 = n => String(n).padStart(2, '0');
   const root = document.documentElement;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lively = !reduceMotion;
@@ -24,7 +25,7 @@
   });
   $$('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });
 
-  /* ---- Kinetic headings: wrap each word so it can slide up ---- */
+  /* ---- Headings: wrap each word so it can rise into place ---- */
   let wi = 0;
   const wrapWord = content => {
     const w = document.createElement('span');
@@ -59,54 +60,6 @@
     splitNode(el);
   });
 
-  /* ---- Board ticker: greets you by your own clock ---- */
-  const depMarq = $('.dep__ticker .marq');
-  if (depMarq) {
-    const h = new Date().getHours();
-    const hello = document.createElement('span');
-    hello.textContent = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 22 ? 'Good evening' : 'Night service running';
-    depMarq.prepend(hello);
-  }
-
-  /* ---- Scrolling tickers: repeat the content so the loop is seamless ---- */
-  $$('.marq').forEach(m => { m.innerHTML = m.innerHTML.repeat(4); });
-
-  /* ---- Text scramble for the small sign labels ---- */
-  const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  const scramble = el => {
-    if (!lively) return;
-    const final = el.textContent;
-    const total = 14;
-    let f = 0;
-    const tick = () => {
-      f++;
-      if (f >= total) { el.textContent = final; return; }
-      el.textContent = final.split('').map((ch, i) =>
-        (ch === ' ' || i < (f / total) * final.length) ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0]).join('');
-      setTimeout(tick, 38);
-    };
-    tick();
-  };
-
-  /* ---- Confetti: the paper punched out of a ticket ---- */
-  const COLORS = ['#0465FD', '#4A90FF', '#8DB8FF', '#C9DEFF', '#EEF2F9'];
-  const burst = (x, y) => {
-    if (!lively || !document.body.animate) return;
-    for (let i = 0; i < 18; i++) {
-      const b = document.createElement('i');
-      const s = 5 + Math.random() * 7;
-      const a = Math.random() * Math.PI * 2;
-      const d = 40 + Math.random() * 90;
-      b.className = 'bit';
-      b.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s}px;margin:${-s / 2}px;background:${COLORS[i % COLORS.length]};border-radius:${i % 3 ? '50%' : '2px'}`;
-      document.body.appendChild(b);
-      b.animate([
-        { transform: 'translate(0,0) rotate(0)', opacity: 1 },
-        { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 70}px) rotate(${Math.random() * 540 - 270}deg)`, opacity: 0 }
-      ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => b.remove();
-    }
-  };
-
   /* ---- Menu (small screens) ---- */
   const bar = $('#nav');
   const menuBtn = $('.bar__toggle');
@@ -119,118 +72,13 @@
   $$('.bar__links a').forEach(a => a.addEventListener('click', () => setMenu(false)));
   addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 
-  /* ---- Station clock and board time: your real local time ---- */
-  const NS = 'http://www.w3.org/2000/svg';
-  const ticks = $('#clkTicks');
-  if (ticks) {
-    for (let i = 0; i < 60; i++) {
-      const major = i % 5 === 0;
-      const a = i * 6 * Math.PI / 180;
-      const r1 = major ? 41 : 46;
-      const l = document.createElementNS(NS, 'line');
-      l.setAttribute('x1', (60 + Math.sin(a) * r1).toFixed(2));
-      l.setAttribute('y1', (60 - Math.cos(a) * r1).toFixed(2));
-      l.setAttribute('x2', (60 + Math.sin(a) * 50).toFixed(2));
-      l.setAttribute('y2', (60 - Math.cos(a) * 50).toFixed(2));
-      if (major) l.setAttribute('class', 'is-major');
-      ticks.appendChild(l);
-    }
-  }
-  const handH = $('#clkH'), handM = $('#clkM'), handS = $('#clkS'), depTime = $('#depTime');
-  const pad = n => String(n).padStart(2, '0');
-  const secondsToday = d => d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
-  const clockStart = secondsToday(new Date());
-  let clockTicks = 0;
-  const tickClock = () => {
-    const d = new Date();
-    if (depTime) depTime.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    if (!handS) return;
-    /* angles only ever grow, so the hands never spin backwards */
-    const gone = clockTicks++;
-    handS.style.transform = `rotate(${((clockStart % 60) + gone) * 6}deg)`;
-    handM.style.transform = `rotate(${(((clockStart / 60) % 60) + gone / 60) * 6}deg)`;
-    handH.style.transform = `rotate(${(((clockStart / 3600) % 12) + gone / 3600) * 30}deg)`;
-  };
-  tickClock();
-  setInterval(tickClock, 1000);
-
-  /* ---- Departure board: split-flap letters ---- */
-  $$('.dep__row').forEach(row => {
-    const parts = $$('.flaps', row).map(f => f.textContent.trim());
-    row.setAttribute('aria-label', `Line ${row.dataset.line}: ${parts.join(', ')}`);
-  });
-  const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  const flaps = $$('.flaps').map(el => {
-    const n = +el.dataset.n;
-    const text = el.textContent.trim();
-    el.textContent = '';
-    el.style.setProperty('--n', n);
-    el.classList.add('is-built');
-    el.setAttribute('aria-hidden', 'true');
-    const cells = Array.from({ length: n }, () => {
-      const c = document.createElement('span');
-      c.className = 'flap';
-      el.appendChild(c);
-      return c;
-    });
-    return { el, n, text, now: '', cells, cycle: el.dataset.cycle ? el.dataset.cycle.split('|') : null, ci: 0 };
-  });
-  const setFlaps = (f, text, instant) => {
-    const target = text.toUpperCase().padEnd(f.n).slice(0, f.n);
-    f.now = text;
-    f.cells.forEach((cell, i) => {
-      const to = target[i] === ' ' ? '' : target[i];
-      if (cell.dataset.to === to) return;
-      cell.dataset.to = to;
-      if (instant) { cell.textContent = to; return; }
-      const steps = 3 + ((Math.random() * 5) | 0);
-      let k = 0;
-      const step = () => {
-        if (cell.dataset.to !== to) return; /* a newer change took over */
-        k++;
-        cell.textContent = k >= steps ? to : FLAP[(Math.random() * FLAP.length) | 0];
-        if (cell.animate) cell.animate([{ transform: 'scaleY(.15)', filter: 'brightness(1.7)' }, { transform: 'none', filter: 'none' }], { duration: 70 });
-        if (k < steps) setTimeout(step, 48);
-      };
-      setTimeout(step, i * 30);
-    });
-  };
-  const reflip = f => { f.cells.forEach(c => { c.dataset.to = '?'; }); setFlaps(f, f.now); };
-  let boardLive = false;
-  let boardVisible = true;
-  let askLine = 0;            // "Where to?": the line the visitor picked, 0 for none
-  let paintAsk = () => {};    // filled in further down, once the lines are known
-  const boardIn = () => {
-    flaps.forEach((f, i) => setTimeout(() => setFlaps(f, f.text, !lively), lively ? 200 + Math.floor(i / 3) * 220 : 0));
-    setTimeout(() => { boardLive = true; paintAsk(); }, 2200);
-  };
-  const board = $('#board');
-  if (board && 'IntersectionObserver' in window) {
-    new IntersectionObserver(es => { boardVisible = es[0].isIntersecting; }).observe(board);
-  }
-  if (lively) {
-    setInterval(() => {
-      if (!boardLive || !boardVisible || document.hidden || askLine) return;   // a picked line keeps its status
-      const pool = flaps.filter(f => f.cycle);
-      const f = pool[(Math.random() * pool.length) | 0];
-      f.ci = (f.ci + 1) % f.cycle.length;
-      setFlaps(f, f.cycle[f.ci]);
-    }, 3600);
-    if (canHover) {
-      $$('.dep__row').forEach(row => {
-        const mine = flaps.filter(f => row.contains(f.el) && !f.cycle);
-        row.addEventListener('pointerenter', () => { if (boardLive) mine.forEach(reflip); });
-      });
-    }
-  }
-
-  /* ---- Scroll steps: shared by the network map and the ticket machine ----
+  /* ---- Scroll steps: shared by the services and the plans ----
      `stage` sits inside `pin`. When the screen is wide and the stage fits in the window,
      the stage pins and the page scroll steps through `items`, one at a time (the scroll
      distance is the pin's ::after in style.css). Otherwise the items are stacked and the
      one crossing the focus height is the current one. data-mode on `pin` tells the
      stylesheet which of the two layouts is in use. */
-  const barH = parseFloat(getComputedStyle(root).getPropertyValue('--bar')) || 65;
+  const barH = parseFloat(getComputedStyle(root).getPropertyValue('--bar')) || 64;
   const mqWide = matchMedia('(min-width: 981px)');
   const tabKeys = (tabs, pick) => tabs.forEach((t, i) => t.addEventListener('keydown', e => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -313,308 +161,107 @@
     return { measure, update, go };
   };
 
-  /* ---- Network map: the lines change as you scroll ----
-     Pinned, the map stays put and the line details swap. Stacked, the map sticks above
-     the services and the one you are reading lights up. */
-  const net = $('#net');
-  const netMap = $('.net__map');
-  const netHint = $('#netHint');
-  const ltabs = $$('.ltab');
-  const lineNames = ltabs.map(t => t.textContent.replace(/^\d+/, '').trim());
-  const hintRest = netHint ? netHint.textContent : '';
+  /* ---- Services: the diagram and the panel change as you scroll ----
+     Pinned, the diagram stays put and the details swap beside it. Stacked, the tabs
+     stick under the menu and the service you are reading lights up. */
+  const svc = $('#svc');
+  const svcTabs = $('.svc__tabs');
+  const svcHint = $('#svcHint');
+  const stabs = $$('.stab');
+  const svcNames = stabs.map(t => t.textContent.replace(/^\d+/, '').trim());
+  const hintRest = svcHint ? svcHint.textContent : '';
   const showHint = i => {
-    if (netHint) netHint.textContent = i + 1 < ltabs.length ? `Keep scrolling ↓ next: Line ${i + 2} · ${lineNames[i + 1]}` : hintRest;
+    if (svcHint) svcHint.textContent = i + 1 < stabs.length ? `Keep scrolling ↓ next: ${pad2(i + 2)} · ${svcNames[i + 1]}` : hintRest;
   };
-  const netSteps = makeSteps({
-    pin: $('#netpin'), stage: net, items: $$('.lpanel'), tabs: ltabs,
-    onPick: i => { net.dataset.active = String(i + 1); showHint(i); },
+  const svcSteps = makeSteps({
+    pin: $('#svcpin'), stage: svc, items: $$('.spanel'), tabs: stabs,
+    onPick: i => { svc.dataset.active = String(i + 1); showHint(i); },
     stacked: () => {
-      const top = parseFloat(getComputedStyle(netMap).top);   // not a number when the map does not stick
-      if (mqWide.matches || isNaN(top)) return { stick: barH + 25, focus: innerHeight * 0.5 };
-      const under = top + netMap.offsetHeight;
-      return { stick: under + 18, focus: under + (innerHeight - under) * 0.45 };
+      const top = parseFloat(getComputedStyle(svcTabs).top);   // not a number when the tabs do not stick
+      const under = isNaN(top) ? barH : top + svcTabs.offsetHeight;
+      return { stick: under + 22, focus: under + (innerHeight - under) * 0.45 };
     },
   });
   showHint(0);
-  ltabs.forEach((t, i) => t.addEventListener('click', () => netSteps.go(i)));
-  tabKeys(ltabs, i => netSteps.go(i));
-  $$('.hit', net).forEach(h => h.addEventListener('click', () => netSteps.go(+h.dataset.line - 1)));
-  $$('.dep__row').forEach(row => row.addEventListener('click', e => {
-    if (row.dataset.line === '1') return;   // the plain link already lands on line 1
+  stabs.forEach((t, i) => t.addEventListener('click', () => svcSteps.go(i)));
+  tabKeys(stabs, i => svcSteps.go(i));
+  $$('.hit', svc).forEach(h => h.addEventListener('click', () => svcSteps.go(+h.dataset.line - 1)));
+  $$('.index__row').forEach(row => row.addEventListener('click', e => {
+    if (row.dataset.line === '1') return;   // the plain link already lands on the first service
     e.preventDefault();
-    netSteps.go(+row.dataset.line - 1);
+    svcSteps.go(+row.dataset.line - 1);
   }));
 
-  /* ---- "Where to?": pick a goal and the board points you to a line ---- */
-  const chips = $$('.chip');
-  const askAns = $('#askAns'), askSay = $('#askSay'), askRide = $('#askRide');
-  const askRest = askAns ? askAns.textContent : '';
-  const depRows = $$('.dep__row');
-  paintAsk = () => {
-    if (!boardLive || !askLine) return;
-    depRows.forEach(row => {
-      const on = +row.dataset.line === askLine;
-      const status = flaps.find(f => f.cycle && row.contains(f.el));
-      if (status) setFlaps(status, on ? 'Boarding' : 'On time', !lively);
-      if (on && lively) flaps.filter(f => !f.cycle && row.contains(f.el)).forEach(reflip);
-    });
+  /* ---- Process: the line fills, and the counter follows, as you read down the steps ---- */
+  const stepsBody = $('.steps__body');
+  const stepsNow = $('.steps__now');
+  const stepNum = $('#stepNum'), stepName = $('#stepName');
+  const stepEls = $$('.step');
+  const stepNames = stepEls.map(s => $('h3', s).textContent);
+  let stepMarks = [];
+  let stepNow = -1;
+  const measureSteps = () => {
+    /* each step's dot, measured from the top of the list */
+    stepMarks = stepEls.map(s => s.offsetTop + (parseFloat(getComputedStyle(s, '::before').top) || 36) + 5);
   };
-  const ask = line => {
-    askLine = line === askLine ? 0 : line;   // the same choice again clears it
-    const name = askLine ? lineNames[askLine - 1] : '';
-    chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.line === askLine));
-    depRows.forEach(row => row.classList.toggle('is-pick', +row.dataset.line === askLine));
-    askAns.textContent = askLine ? `Now boarding · Line ${askLine} · ${name} · Platform ${askLine}` : askRest;
-    askAns.parentNode.classList.toggle('is-set', askLine > 0);
-    askSay.textContent = askLine ? `Line ${askLine}, ${name}, is your line.` : '';
-    askRide.hidden = !askLine;
-    if (askLine) {
-      $('span', askRide).textContent = `Ride Line ${askLine}`;
-      scramble(askAns);
-    }
-    paintAsk();
-  };
-  if (askAns && askSay && askRide) {
-    chips.forEach(c => c.addEventListener('click', () => ask(+c.dataset.line)));
-    askRide.addEventListener('click', () => netSteps.go(askLine - 1));
-  }
-
-  /* ---- Hero tracks: catch a train on each line (a small pointer game) ---- */
-  const floatTag = (x, y, text) => {
-    const t = document.createElement('i');
-    t.className = 'tag';
-    t.textContent = text;
-    t.style.left = clamp(x, 90, innerWidth - 90) + 'px';
-    t.style.top = (y - 16) + 'px';
-    document.body.appendChild(t);
-    t.animate([
-      { opacity: 0, transform: 'translateY(8px)' },
-      { opacity: 1, transform: 'translateY(0)', offset: 0.18 },
-      { opacity: 1, transform: 'translateY(-10px)', offset: 0.75 },
-      { opacity: 0, transform: 'translateY(-22px)' }
-    ], { duration: 1200, easing: 'ease-out' }).onfinish = () => t.remove();
-  };
-  const catchEl = $('#catch');
-  const gameTracks = $('.hero .tracks');
-  if (catchEl && gameTracks && lively && document.body.animate) {
-    const catchMsg = $('#catchMsg'), catchN = $('#catchN');
-    const trks = $$('.trk', gameTracks);
-    const caught = new Set();
-    catchEl.classList.add('is-live');
-    gameTracks.classList.add('is-game');
-    gameTracks.addEventListener('pointerdown', e => {
-      const car = e.target.closest('.car');
-      if (!car) return;
-      const i = trks.indexOf(car.parentNode);
-      const line = `Line ${i + 1} · ${lineNames[i]}`;
-      car.animate([{ scale: '1 1' }, { scale: '1.3 2.6' }, { scale: '1 1' }], { duration: 420, easing: 'cubic-bezier(.2, 1.5, .35, 1)' });
-      floatTag(e.clientX, e.clientY, line);
-      if (caught.has(i)) return;
-      caught.add(i);
-      car.parentNode.classList.add('is-caught');
-      catchN.textContent = `${caught.size}/${trks.length}`;
-      if (caught.size < trks.length) { catchMsg.textContent = `${line} caught`; return; }
-      catchMsg.textContent = 'All four caught. Told you we run fast.';
-      catchEl.classList.add('is-done');
-      burst(e.clientX, e.clientY);
-    });
-  }
-
-  const map = $('.map');
-  if (reduceMotion && map && map.pauseAnimations) map.pauseAnimations();
-
-  /* ---- Route: the train follows your scroll ---- */
-  const tripBody = $('.trip__body');
-  const stops = $$('.stop');
-  const stopNames = stops.map(s => $('h3', s).textContent);
-  const tripLed = $('#tripLed'), tripLabel = $('#tripLabel');
-  const mqVertical = matchMedia('(max-width: 899px)');
-  let dots = [];
-  let ledState = '';
-  const measureTrip = () => { dots = stops.map(s => (mqVertical.matches ? s.offsetTop : s.offsetLeft) + 12); };
-  const updateTrip = () => {
-    if (!tripBody || !dots.length) return;
-    const r = tripBody.getBoundingClientRect();
-    const vh = innerHeight;
-    const first = dots[0], last = dots[dots.length - 1];
-    let x, started;
-    if (mqVertical.matches) {
-      const raw = vh * 0.55 - r.top;
-      started = raw > first;
-      x = clamp(raw, first, last);
-    } else {
-      const p = clamp((vh * 0.82 - r.top) / (vh * 0.5));
-      started = p > 0.004;
-      x = first + p * (last - first);
-    }
-    tripBody.style.setProperty('--x', x.toFixed(1) + 'px');
-    let reached = 0;
-    stops.forEach((s, i) => {
-      const on = started && x >= dots[i] - 1;
+  const updateSteps = () => {
+    if (!stepsBody || !stepMarks.length) return;
+    const r = stepsBody.getBoundingClientRect();
+    const y = clamp(innerHeight * 0.62 - r.top, 0, r.height);
+    stepsBody.style.setProperty('--y', y.toFixed(1) + 'px');
+    let now = 0;
+    stepEls.forEach((s, i) => {
+      const on = y >= stepMarks[i];
       s.classList.toggle('is-on', on);
-      if (on) reached = i + 1;
+      if (on) now = i;
     });
-    const at = reached > 0 && (reached === stops.length || x - dots[reached - 1] < 34);
-    const label = at ? 'Now at' : 'Next station';
-    const name = stopNames[at ? reached - 1 : reached];
-    if (ledState !== label + name && tripLed) {
-      ledState = label + name;
-      tripLabel.textContent = label;
-      tripLed.textContent = name;
-      scramble(tripLed);
-    }
+    if (now === stepNow) return;
+    const first = stepNow < 0;
+    stepNow = now;
+    stepEls.forEach((s, i) => s.classList.toggle('is-now', i === now));
+    stepNum.textContent = pad2(now + 1);
+    stepName.textContent = stepNames[now];
+    if (first || !lively) return;
+    stepsNow.classList.remove('is-tick');
+    void stepsNow.offsetWidth;
+    stepsNow.classList.add('is-tick');
   };
 
-  /* ---- Strip map, "next stop" sign and menu highlight ---- */
-  const railEl = $('#rail');
-  const nextStop = $('#nextStop');
-  const secIds = ['top', 'lines', 'charter', 'route', 'fares', 'contact'];
-  const secNames = ['Platform', 'Services', 'Why us', 'Process', 'Pricing', 'Contact'];
-  const secs = secIds.map(id => document.getElementById(id));
-  const railStops = $$('li', railEl);
-  const navLinks = $$('.bar__links a');
-  let secTops = [];
-  let curSec = -1;
-
-  /* ---- Day pass (in the terminus): a stop is punched once you have spent a moment
-     there, so a stop you jumped past stays open and links back to it ---- */
-  const pass = $('#pass');
-  const passStops = $$('.pass__stops li');
-  const passCount = $('#passCount'), passNote = $('#passNote');
-  const passRest = passNote ? passNote.textContent : '';
-  let punched = secIds.map(() => false);
-  try {
-    const saved = sessionStorage.getItem('rt-pass') || '';
-    if (saved.length === punched.length) punched = saved.split('').map(c => c === '1');
-  } catch (e) {}
-  const listOf = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-  const paintPass = () => {
-    if (!pass) return;
-    const left = secNames.filter((name, i) => !punched[i]);
-    const done = punched.length - left.length;
-    passStops.forEach((li, i) => {
-      li.classList.toggle('is-on', punched[i]);
-      $('a', li).setAttribute('aria-label', `${secNames[i]}: ${punched[i] ? 'visited' : 'not visited yet'}`);
-    });
-    passCount.textContent = `${done} of ${punched.length} stops`;
-    pass.classList.toggle('is-done', !left.length);
-    passNote.textContent = !left.length ? 'Pass complete. You’ve ridden the whole network.'
-      : !done ? passRest
-      : left.length === 1 ? `One stop left: ${left[0]}.`
-      : `${left.length} stops left: ${listOf(left)}. Pick one to ride it.`;
-  };
-  const punch = i => {
-    if (!pass || punched[i] || document.hidden) return;
-    punched[i] = true;
-    try { sessionStorage.setItem('rt-pass', punched.map(p => (p ? '1' : '0')).join('')); } catch (e) {}
-    paintPass();
-    if (!punched.every(Boolean)) return;
-    const r = pass.getBoundingClientRect();
-    if (r.top < innerHeight && r.bottom > 0) burst(r.left + r.width / 2, r.top + r.height / 2);
-  };
-  /* the last stop is punched while you are looking at the pass, so you see it happen */
-  const lastStop = secIds.length - 1;
-  const watchPass = pass && 'IntersectionObserver' in window;
-  if (watchPass) {
-    let seen = 0;
-    new IntersectionObserver(entries => {
-      clearTimeout(seen);
-      if (entries[0].isIntersecting) seen = setTimeout(() => punch(lastStop), 1100);
-    }, { threshold: 0.6 }).observe(pass);
-  }
-  let dwell = 0;
-  const armPunch = i => {
-    clearTimeout(dwell);
-    if (i < 0 || (watchPass && i === lastStop)) return;
-    dwell = setTimeout(() => { if (i === curSec) punch(i); }, 1400);
-  };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) armPunch(curSec); });
-  paintPass();
-
-  function measure() {
-    const max = Math.max(1, root.scrollHeight - innerHeight);
-    let prev = 0;
-    secTops = secs.map((s, i) => {
-      const top = i === 0 ? 0 : Math.min(max, s.getBoundingClientRect().top + scrollY - 90);
-      prev = Math.max(prev, top);
-      return prev;
-    });
-    netSteps.measure();
-    fareSteps.measure();
-    measureTrip();
-  }
-  const updateRail = () => {
-    const y = scrollY;
-    const last = secTops.length - 1;
-    let i = 0;
-    while (i < last && y >= secTops[i + 1] - 1) i++;
-    const t = i < last ? clamp((y - secTops[i]) / Math.max(1, secTops[i + 1] - secTops[i])) : 0;
-    railEl.style.setProperty('--f', ((i + t) / last).toFixed(4));
-    if (i === curSec) return;
-    curSec = i;
-    armPunch(i);
-    railStops.forEach((li, k) => li.classList.toggle('is-on', k <= i));
-    navLinks.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + secIds[i]));
-    if (nextStop) {
-      nextStop.textContent = i < last ? secNames[i + 1] : 'Terminus';
-      scramble(nextStop);
-    }
+  /* ---- A line of type that moves with the scroll ---- */
+  const band = $('#band');
+  const bandLine = band && $('.marq', band);
+  let bandRoom = 0;
+  if (bandLine) bandLine.innerHTML = bandLine.innerHTML.repeat(3);
+  const measureBand = () => { if (bandLine) bandRoom = Math.max(0, Math.min(bandLine.offsetWidth - innerWidth, innerWidth * 0.9)); };
+  const updateBand = () => {
+    if (!bandLine || reduceMotion) return;
+    const r = band.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    const p = clamp((innerHeight - r.top) / (innerHeight + r.height));
+    bandLine.style.setProperty('--bx', (p * bandRoom).toFixed(1));
   };
 
-  /* ---- Fares: tabs, switches and the printed ticket ---- */
+  /* ---- Pricing: tabs, switches and the live estimate ---- */
   const money = n => '$' + Math.round(n).toLocaleString('en-US');
-  const fareTabs = $$('.faretab');
-  const fares = $$('.fare');
-  const printTicket = fare => {
-    const wrap = fare && $('.ticketwrap', fare);
-    if (!wrap || !lively) return;
-    wrap.classList.remove('is-printing');
-    void wrap.offsetWidth;
-    wrap.classList.add('is-printing');
-  };
-  $$('.ticketwrap').forEach(w => w.addEventListener('animationend', e => {
-    if (e.animationName === 'print') w.classList.remove('is-printing');
-  }));
-  /* Pinned, the machine stays put and each fare prints its ticket as you scroll to it.
-     Stacked, the fares follow one another (see watchFares below). */
-  const farePin = $('#farepin');
-  const fareSteps = makeSteps({
-    pin: farePin, stage: $('#farestage'), items: fares, tabs: fareTabs,
-    onPick: (i, pinned) => { if (pinned) printTicket(fares[i]); },
+  const ptabs = $$('.plans__tabs .ptab');
+  const plans = $$('.plan');
+  const planSteps = makeSteps({
+    pin: $('#planpin'), stage: $('#planstage'), items: plans, tabs: ptabs,
+    onPick: () => {},
     stacked: () => ({ stick: barH + 24, focus: innerHeight * 0.55 }),
   });
-  fareTabs.forEach((t, i) => t.addEventListener('click', () => fareSteps.go(i)));
-  tabKeys(fareTabs, i => fareSteps.go(i));
-  /* stacked fares: each one arrives, and prints its ticket, when you reach it */
-  const watchFares = () => {
-    if (!('IntersectionObserver' in window)) { fares.forEach(f => f.classList.add('is-seen')); return; }
+  ptabs.forEach((t, i) => t.addEventListener('click', () => planSteps.go(i)));
+  tabKeys(ptabs, i => planSteps.go(i));
+  /* stacked plans: each one arrives when you reach it */
+  const watchPlans = () => {
+    if (!('IntersectionObserver' in window)) { plans.forEach(p => p.classList.add('is-seen')); return; }
     const seen = new IntersectionObserver(entries => entries.forEach(e => {
       if (!e.isIntersecting) return;
       seen.unobserve(e.target);
       e.target.classList.add('is-seen');
     }), { rootMargin: '0px 0px -10% 0px' });
-    fares.forEach(f => seen.observe(f));
-    const printed = new IntersectionObserver(entries => entries.forEach(e => {
-      if (!e.isIntersecting || !farePin || farePin.dataset.mode !== 'stack') return;
-      printed.unobserve(e.target);
-      printTicket(e.target.closest('.fare'));
-    }), { threshold: 0.35 });
-    $$('.ticketwrap').forEach(w => printed.observe(w));
+    plans.forEach(p => seen.observe(p));
   };
-
-  /* ---- Your name on the ticket: typed once, printed on all three ---- */
-  let passenger = '';
-  const mailers = [];
-  const paxInputs = $$('[data-pax]');
-  paxInputs.forEach(inp => {
-    inp.addEventListener('input', () => {
-      passenger = inp.value.replace(/\s+/g, ' ').trim();
-      paxInputs.forEach(o => { if (o !== inp) o.value = inp.value; });
-      mailers.forEach(m => m());
-    });
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
-    inp.addEventListener('change', () => { if (passenger) printTicket(inp.closest('.fare')); });
-  });
 
   $$('[data-plan]').forEach(plan => {
     const base = +plan.dataset.base;
@@ -623,26 +270,25 @@
     const totalEl = $('[data-total]', plan);
     const etaEl = $('[data-eta]', plan);
     const live = $('[data-live]', plan);
-    const priceEl = $('.ticket__price', plan);
-    const monthly = !!$('.ticket__price small', plan);
+    const priceEl = $('.quote__price', plan);
+    const monthly = !!$('.quote__price small', plan);
     const book = $('[data-book]', plan);
-    const planName = $('.ticket__plan', plan).textContent.trim();
+    const planName = $('.quote__plan', plan).textContent.trim();
     let quote = '';
-    /* with no booking link set, "Book a call" opens an email that carries this ticket */
+    /* with no booking link set, "Book a call" opens an email that carries this estimate */
     const setMail = () => {
       if (!book || SITE.bookingUrl) return;
       const picked = switches.filter(sw => sw.getAttribute('aria-checked') === 'true').map(sw => sw.getAttribute('aria-label'));
       const body = [
         'Hi Rapid Tech,',
         '',
-        `${passenger ? `I'm ${passenger}. ` : ''}I'd like to talk about ${planName}.`,
+        `I'd like to talk about ${planName}.`,
         '',
         `Add-ons: ${picked.length ? picked.join(', ') : 'none'}`,
         `Estimate shown on your site: ${quote}`,
       ].join('\r\n');
       book.href = `mailto:${SITE.email}?subject=${encodeURIComponent('Project inquiry: ' + planName)}&body=${encodeURIComponent(body)}`;
     };
-    mailers.push(setMail);
     let shown = null;
     let raf = 0;
     const calc = announce => {
@@ -674,120 +320,428 @@
           if (p < 1) raf = requestAnimationFrame(run); else shown = total;
         };
         raf = requestAnimationFrame(run);
-        priceEl.classList.remove('is-pop');
+        priceEl.classList.remove('is-tick');
         void priceEl.offsetWidth;
-        priceEl.classList.add('is-pop');
+        priceEl.classList.add('is-tick');
       }
       if (announce && live) live.textContent = `Estimate updated: ${money(total)}${monthly ? ' per month' : ''}, ${eta}.`;
     };
     $$('.opt', plan).forEach(opt => opt.addEventListener('click', () => {
       const sw = $('.switch', opt);
-      const on = sw.getAttribute('aria-checked') !== 'true';
-      sw.setAttribute('aria-checked', on);
+      sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !== 'true');
       calc(true);
-      if (on) {
-        const r = sw.getBoundingClientRect();
-        burst(r.left + r.width / 2, r.top + r.height / 2);
-      }
     }));
     calc(false);
   });
 
-  /* ---- The ticket leans toward the pointer and catches the light ---- */
-  if (lively && canHover) {
-    $$('.ticketwrap').forEach(wrap => {
-      const ticket = $('.ticket', wrap);
-      wrap.addEventListener('pointermove', e => {
-        const r = wrap.getBoundingClientRect();
-        const px = clamp((e.clientX - r.left) / r.width);
-        const py = clamp((e.clientY - r.top) / r.height);
-        ticket.style.setProperty('--ry', ((px - 0.5) * 9).toFixed(2) + 'deg');
-        ticket.style.setProperty('--rx', ((0.5 - py) * 7).toFixed(2) + 'deg');
-        ticket.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
-        ticket.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-        wrap.classList.add('is-tilt');
+  /* ---- Section index, the position label in the menu, and the menu highlight ---- */
+  const railEl = $('#rail');
+  const whereNum = $('#whereNum'), whereName = $('#whereName');
+  const secIds = ['top', 'services', 'approach', 'process', 'pricing', 'contact'];
+  const secNames = ['Intro', 'Services', 'Approach', 'Process', 'Pricing', 'Contact'];
+  const secs = secIds.map(id => document.getElementById(id));
+  const railStops = $$('li', railEl);
+  const navLinks = $$('.bar__links a');
+  let secTops = [];
+  let curSec = -1;
+  const updateRail = () => {
+    const y = scrollY;
+    const last = secTops.length - 1;
+    let i = 0;
+    while (i < last && y >= secTops[i + 1] - 1) i++;
+    const t = i < last ? clamp((y - secTops[i]) / Math.max(1, secTops[i + 1] - secTops[i])) : 0;
+    if (railEl) railEl.style.setProperty('--f', ((i + t) / last).toFixed(4));
+    if (i === curSec) return;
+    curSec = i;
+    railStops.forEach((li, k) => { li.classList.toggle('is-on', k <= i); li.classList.toggle('is-now', k === i); });
+    navLinks.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + secIds[i]));
+    if (whereNum) { whereNum.textContent = pad2(i); whereName.textContent = secNames[i]; }
+  };
+
+  /* ---- Mist: slow fog behind the whole page ----
+     One small WebGL canvas, fixed behind everything. It is drawn far smaller than
+     the screen and stretched, which fog hides completely and which keeps it cheap. The
+     fog drifts on its own, moves slower than the page as you scroll, is lit near
+     the pointer, and is strongest behind the intro and the contact section.
+     Without WebGL the canvas keeps the still gradient it has in the stylesheet. */
+  const startMist = off => {
+    const cv = $('#mist');
+    if (!cv || !cv.getContext) return off;
+    let gl = null;
+    try {
+      gl = cv.getContext('webgl', {
+        alpha: false, antialias: false, depth: false, stencil: false,
+        powerPreference: 'low-power', failIfMajorPerformanceCaveat: true,   // no GPU: keep the still gradient
       });
-      wrap.addEventListener('pointerleave', () => wrap.classList.remove('is-tilt'));
+    } catch (e) { gl = null; }
+    if (!gl) return off;
+    const still = () => { cv.replaceWith(cv.cloneNode()); return off; };   // a fresh canvas shows the gradient again
+    if (gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision < 20) return still();
+
+    const VERT = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }';
+    const FRAG = `
+      precision highp float;
+      uniform vec2 uRes;      // canvas size in pixels
+      uniform vec2 uPtr;      // pointer, 0..1 from the bottom left
+      uniform float uTime, uScroll, uGain, uLit;
+
+      // hash without sine (Dave Hoskins, MIT)
+      float hash(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * .1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f * f * (3. - 2. * f);
+        return mix(mix(hash(i), hash(i + vec2(1., 0.)), u.x),
+                   mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), u.x), u.y);
+      }
+      const mat2 TURN = mat2(1.6, 1.2, -1.2, 1.6);   // rotate and double
+      float soft(vec2 p) {                           // three layers: the slow shapes that bend the fog
+        float v = .5 * noise(p);
+        p = TURN * p + 7.3;
+        v += .25 * noise(p);
+        p = TURN * p + 7.3;
+        return v + .125 * noise(p);
+      }
+      float fine(vec2 p) {                           // four layers: the fog itself
+        float v = .5 * noise(p);
+        p = TURN * p + 7.3;
+        v += .25 * noise(p);
+        p = TURN * p + 7.3;
+        v += .125 * noise(p);
+        p = TURN * p + 7.3;
+        return v + .0625 * noise(p);
+      }
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes;
+        float asp = uRes.x / uRes.y;
+        vec2 p = vec2((uv.x - .5) * asp, uv.y - .5) * 1.55;
+        vec2 m = vec2((uPtr.x - .5) * asp, uPtr.y - .5) * 1.55;
+        float md = length(p - m);
+        float near = exp(-md * md * 2.);             // how close this pixel is to the pointer
+        p.y -= uScroll;
+        float t = uTime * .032;
+
+        // fog folded through itself twice, so it curls instead of sliding
+        vec2 q = vec2(soft(p + vec2(0., t)), soft(p + vec2(5.2, 1.3) - vec2(t * .7, 0.)));
+        vec2 r = vec2(soft(p + 2.2 * q + vec2(1.7, 9.2) + t * .55), soft(p + 2.2 * q + vec2(8.3, 2.8) - t * .4));
+        float f = fine(p + 2.6 * r + near * .22);
+
+        float fog = smoothstep(.22, .66, f);                          // where the fog is
+        float fold = smoothstep(.40, .78, f) * smoothstep(.26, .60, r.y);   // brighter where two layers cross
+        vec3 col = vec3(.020, .031, .057);                            // open dark
+        col = mix(col, vec3(.036, .090, .185), fog * uGain);          // navy fog
+        col = mix(col, vec3(.026, .180, .455), fold * .46 * uGain);   // logo blue in the folds
+        col *= 1. + near * uLit * .95;                                // the pointer lights the fog, not the gaps
+        float edge = length((uv - .5) * vec2(1.05, 1.)) * 1.55;
+        col *= 1. - .4 * smoothstep(.2, 1.25, edge);                  // darker toward the corners
+        col += (hash(gl_FragCoord.xy + fract(uTime) * 53.) - .5) / 140.;   // grain, so the gradients never band
+        gl_FragColor = vec4(col, 1.);
+      }`;
+
+    let U = {};
+    const build = () => {
+      const shader = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+      };
+      const vs = shader(gl.VERTEX_SHADER, VERT), fs = shader(gl.FRAGMENT_SHADER, FRAG);
+      if (!vs || !fs) return false;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);   // one triangle over the screen
+      const at = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      U = {};
+      ['uRes', 'uPtr', 'uTime', 'uScroll', 'uGain', 'uLit'].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+      return true;
+    };
+    if (!build()) return still();
+
+    const IDLE = 0.55;                     // light level while the pointer is away
+    let w = 0, h = 0, raf = 0, last = 0, lost = false, time = 37;
+    let sc = 0, scT = 0, gain = lively ? 1 : 0.7, gainT = gain, lit = IDLE, litT = IDLE, placed = false;
+    let px = 0.72, py = 0.68, pxT = px, pyT = py, held = false;
+    const draw = () => {
+      if (!w || lost) return;
+      gl.uniform1f(U.uTime, time);
+      gl.uniform1f(U.uScroll, sc);
+      gl.uniform1f(U.uGain, gain);
+      gl.uniform1f(U.uLit, lit);
+      gl.uniform2f(U.uPtr, px, py);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const size = () => {
+      const cw = cv.clientWidth, ch = cv.clientHeight;
+      if (!cw || !ch || lost) return;
+      const s = Math.min(0.5, Math.sqrt(84000 / (cw * ch)));    // about 84,000 pixels, whatever the screen
+      const nw = Math.round(cw * s), nh = Math.round(ch * s);
+      if (nw === w && nh === h) return;
+      w = nw;
+      h = nh;
+      cv.width = w;
+      cv.height = h;
+      gl.viewport(0, 0, w, h);
+      gl.uniform2f(U.uRes, w, h);
+      draw();
+    };
+    // called from the scroll loop with the scroll position and the furthest it can go
+    const follow = (y, max) => {
+      if (!lively) return;
+      const vh = Math.max(1, innerHeight);
+      scT = y / vh * 0.42;                                       // the fog moves at about a quarter of the page's speed
+      const intro = 1 - clamp(y / (vh * 0.9));
+      const outro = clamp((y - (max - vh * 1.2)) / (vh * 0.9));
+      gainT = 0.5 + 0.5 * Math.max(intro, outro);                // calmer behind the sections people read
+      if (!placed) { placed = true; sc = scT; gain = gainT; }
+    };
+    const tick = now => {
+      raf = 0;
+      if (document.hidden || lost) return;
+      raf = requestAnimationFrame(tick);
+      const gap = now - last;
+      if (gap < 30) return;                                      // about 30 frames a second is plenty for fog
+      last = now;
+      const dt = Math.min(0.1, gap / 1000);
+      time += dt * (1 + Math.min(2.5, Math.abs(scT - sc) * 5));  // scrolling stirs the fog a little faster
+      if (!held) {                                               // no pointer: the light wanders slowly on its own
+        pxT = 0.72 + Math.sin(time * 0.13) * 0.16;
+        pyT = 0.66 + Math.cos(time * 0.1) * 0.14;
+      }
+      const k = Math.min(1, dt * 4);
+      sc += (scT - sc) * Math.min(1, dt * 7);
+      gain += (gainT - gain) * k;
+      lit += (litT - lit) * k;
+      px += (pxT - px) * k;
+      py += (pyT - py) * k;
+      draw();
+    };
+    const run = () => {
+      if (!lively || raf || lost || document.hidden) return;
+      last = performance.now() - 34;
+      raf = requestAnimationFrame(tick);
+    };
+    if (lively && canHover) {
+      addEventListener('pointermove', e => {
+        held = true;
+        pxT = e.clientX / innerWidth;
+        pyT = 1 - e.clientY / innerHeight;
+        litT = 1;
+      }, { passive: true });
+      root.addEventListener('pointerleave', () => { held = false; litT = IDLE; });
+    }
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+    cv.addEventListener('webglcontextrestored', () => {
+      lost = !build();
+      if (lost) return;
+      w = h = 0;
+      size();
+      run();
     });
+    document.addEventListener('visibilitychange', run);
+    size();
+    run();
+    return { size, follow };
+  };
+  let mist = { size() {}, follow() {} };   // stands in when there is no fog to draw
+  try {
+    mist = startMist(mist);
+  } catch (e) {                            // a graphics fault must never take the rest of the page with it
+    const cv = $('#mist');
+    cv.replaceWith(cv.cloneNode());
   }
 
-  /* ---- Footer nameplate: letters lift as the pointer passes ---- */
-  const plate = $('.plate');
-  if (plate) {
-    const text = plate.textContent;
-    plate.textContent = '';
-    const letters = text.split('').map(ch => {
-      const s = document.createElement('span');
-      s.textContent = ch === ' ' ? '\u00A0' : ch;
-      plate.appendChild(s);
-      return s;
+  /* ---- Strands: many thin lines that run into one ----
+     Drawn on the canvases behind the hero and the contact section. The lines start
+     spread out on the left and meet in a single line at the top right, just above
+     the first line of text. */
+  const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const ease3 = v => v * v * (3 - 2 * v);
+  const TINTS = ['4,101,253', '92,157,255', '201,222,255'];
+  const fields = $$('canvas[data-strands]').map((cv, ci) => {
+    const ctx = cv.getContext ? cv.getContext('2d') : null;
+    if (!ctx) return null;
+    const host = cv.parentElement;
+    const mark = $('.kicker, .label', host);              // the first line of text
+    const floor = host.classList.contains('hero') ? barH : 0;
+    const gain = +cv.dataset.strands || 1;
+    const N = 22;
+    const lines = Array.from({ length: N }, (_, i) => {
+      const lead = i % 5 === 2;
+      return {
+        o: i / (N - 1) - 0.5 + (rnd(i + ci * 40) - 0.5) * 0.03,
+        p1: rnd(i * 3 + 1 + ci * 40) * 6.283,
+        p2: rnd(i * 7 + 2 + ci * 40) * 6.283,
+        a: Math.min(1, (lead ? 0.32 : 0.09 + rnd(i * 11 + 3) * 0.13) * gain),
+        tint: lead ? 1 : i % 3 === 0 ? 2 : 0,
+        end: 0.79 + rnd(i * 5 + 4 + ci * 40) * 0.1,   // where its curve ends and the straight run begins
+      };
     });
-    if (lively && canHover) {
-      plate.addEventListener('pointermove', e => {
-        const centres = letters.map(s => { const r = s.getBoundingClientRect(); return r.left + r.width / 2; });
-        const reach = plate.getBoundingClientRect().width * 0.22;
-        letters.forEach((s, i) => {
-          const k = clamp(1 - Math.abs(centres[i] - e.clientX) / reach);
-          s.style.translate = `0 ${(-k * 16).toFixed(1)}%`;
-          s.style.color = k > 0.45 ? 'var(--blue-2)' : '';
-        });
+    const dots = Array.from({ length: 5 }, (_, k) => ({ line: lines[(k * 5 + 2) % N], v: 0.03 + rnd(k + 90) * 0.025, s: rnd(k + 70) }));
+    let w = 0, h = 0, dpr = 1, endY = 0, grads = [], fade = 1;
+    const yAt = (l, u, t) => {
+      const m = ease3(clamp((u - 0.04) / 0.74));   // 0: spread out, 1: one line
+      const sp = 1 - m * 0.996;
+      return h * 0.5 + (endY - h * 0.5) * m
+        + l.o * h * 0.92 * sp
+        + Math.sin(u * 5.1 + l.p1 + t * 0.21) * h * 0.034 * sp
+        + Math.sin(u * 11.3 + l.p2 - t * 0.16) * h * 0.012 * sp;
+    };
+    const size = () => {
+      const box = cv.getBoundingClientRect();
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      w = Math.round(box.width * dpr);
+      h = Math.round(box.height * dpr);
+      if (!w || !h) return;
+      cv.width = w;
+      cv.height = h;
+      fade = box.width < 700 ? 0.6 : 1;   // on a phone the strands run behind body text, so they are quieter
+      const clear = mark ? mark.getBoundingClientRect().top - box.top : box.height * 0.2;
+      endY = (floor + Math.max(12, (clear - floor) * 0.45)) * dpr;
+      grads = TINTS.map(rgb => {
+        const g = ctx.createLinearGradient(0, 0, w, 0);
+        g.addColorStop(0, `rgba(${rgb},0)`);
+        g.addColorStop(0.16, `rgba(${rgb},1)`);
+        g.addColorStop(0.84, `rgba(${rgb},1)`);
+        g.addColorStop(1, `rgba(${rgb},0)`);
+        return g;
       });
-      plate.addEventListener('pointerleave', () => letters.forEach(s => { s.style.translate = ''; s.style.color = ''; }));
-    }
+    };
+    const draw = t => {
+      if (!w || !h) return;
+      ctx.clearRect(0, 0, w, h);
+      // One device pixel, never more: graphics chips draw hairlines very quickly but
+      // take many times longer over anything wider. Sharp screens get brighter lines instead.
+      ctx.lineWidth = 1;
+      const CURVES = 24;
+      lines.forEach(l => {
+        // Curves until the strands have met, then one straight run to the edge. Each strand
+        // has its joins in different places: lined up, they would show as bright ticks.
+        const du = l.end / CURVES;
+        let x = 0, y = yAt(l, 0, t);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        for (let k = 1; k <= CURVES; k++) {
+          const xn = k * du * w, yn = yAt(l, k * du, t);
+          ctx.quadraticCurveTo((x + xn) / 2, 2 * yAt(l, (k - 0.5) * du, t) - (y + yn) / 2, xn, yn);
+          x = xn;
+          y = yn;
+        }
+        ctx.lineTo(w, yAt(l, 1, t));
+        ctx.globalAlpha = Math.min(1, l.a * fade * dpr);
+        ctx.strokeStyle = grads[l.tint];
+        ctx.stroke();
+      });
+      if (lively) {   // a few points of light travel along the brighter strands
+        ctx.fillStyle = '#DCE8FF';
+        dots.forEach(d => {
+          const u = (d.s + t * d.v) % 1;
+          const edge = Math.sin(Math.PI * u);
+          for (let j = 0; j < 9; j++) {
+            const uu = u - j * 0.0035;
+            if (uu < 0) break;
+            ctx.globalAlpha = Math.min(1, edge * (1 - j / 9) * 0.8 * gain * fade);
+            ctx.beginPath();
+            ctx.arc(uu * w, yAt(d.line, uu, t), dpr * (j ? 1 : 1.6), 0, 6.283);
+            ctx.fill();
+          }
+        });
+      }
+      ctx.globalAlpha = 1;
+    };
+    return { cv, size, draw };
+  }).filter(Boolean);
+  let clock = 8;
+  let frame = 0, lastTick = 0, rafStrands = 0;
+  const onScreen = new Set();
+  const tickStrands = now => {
+    rafStrands = 0;
+    if (!onScreen.size || document.hidden) return;
+    rafStrands = requestAnimationFrame(tickStrands);
+    if (++frame % 2) return;   // the motion is slow: every other frame is plenty
+    clock += Math.min(0.1, (now - lastTick) / 1000);
+    lastTick = now;
+    onScreen.forEach(f => f.draw(clock));
+  };
+  const runStrands = () => {
+    if (!lively || rafStrands || !onScreen.size || document.hidden) return;
+    lastTick = performance.now();
+    rafStrands = requestAnimationFrame(tickStrands);
+  };
+  const sizeStrands = () => fields.forEach(f => { f.size(); f.draw(clock); });
+  if (fields.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+      const f = fields.find(x => x.cv === e.target);
+      if (e.isIntersecting) onScreen.add(f); else onScreen.delete(f);
+      runStrands();
+    }));
+    fields.forEach(f => io.observe(f.cv));
+    document.addEventListener('visibilitychange', runStrands);
   }
 
   /* ---- Reveal on scroll ---- */
-  const onReveal = el => {
-    el.classList.add('in');
-    $$('[data-scramble]', el).forEach(scramble);
-    if (el === net) setTimeout(() => net.classList.add('is-drawn'), lively ? 1500 : 0);
-    if (el === board) boardIn();
-    if (el.classList.contains('fares') && farePin && farePin.dataset.mode === 'pin') printTicket($('.fare.is-on'));
-  };
   const beginReveals = () => {
-    watchFares();
+    watchPlans();
     const els = $$('.reveal');
-    if (!('IntersectionObserver' in window)) { els.forEach(onReveal); return; }
+    if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in')); return; }
     const io = new IntersectionObserver(entries => {
       entries.forEach(e => {
         if (!e.isIntersecting) return;
         io.unobserve(e.target);
-        onReveal(e.target);
+        e.target.classList.add('in');
       });
     }, { rootMargin: '0px 0px -8% 0px' });
     els.forEach(el => io.observe(el));
   };
 
   /* ---- One scroll loop for everything that follows the page ---- */
+  let pageMax = 1;   // the furthest the page can scroll
+  function measure() {
+    svcSteps.measure();
+    planSteps.measure();
+    measureSteps();
+    measureBand();
+    const max = pageMax = Math.max(1, root.scrollHeight - innerHeight);
+    let prev = 0;
+    secTops = secs.map((s, i) => {
+      const top = i === 0 ? 0 : Math.min(max, s.getBoundingClientRect().top + scrollY - 90);
+      prev = Math.max(prev, top);
+      return prev;
+    });
+  }
   let ticking = false;
-  const update = () => { ticking = false; updateRail(); netSteps.update(); fareSteps.update(); updateTrip(); };
+  const update = () => {
+    ticking = false;
+    updateRail();
+    svcSteps.update();
+    planSteps.update();
+    updateSteps();
+    updateBand();
+    mist.follow(scrollY, pageMax);
+  };
   const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-  const remeasure = () => { measure(); request(); };
+  const remeasure = () => { measure(); mist.size(); sizeStrands(); request(); };
   addEventListener('scroll', request, { passive: true });
   addEventListener('resize', remeasure);
   addEventListener('load', remeasure);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
   measure();
+  sizeStrands();
   update();
 
-  /* ---- Intro: the doors open once per browser session ---- */
-  const doors = $('.doors');
-  let started = false;
-  const start = () => {
-    if (started) return;
-    started = true;
+  /* ---- Start: the headline rises, then everything else reveals as it is reached ---- */
+  setTimeout(() => {
     root.classList.add('loaded');
     beginReveals();
-  };
-  if (doors && lively && !root.classList.contains('no-intro')) {
-    setTimeout(() => {
-      doors.classList.add('is-open');
-      try { sessionStorage.setItem('rt-doors', '1'); } catch (e) {}
-      setTimeout(start, 380);
-      setTimeout(() => doors.remove(), 1400);
-    }, 750);
-  } else {
-    if (doors) doors.remove();
-    setTimeout(start, 60);
-  }
+  }, 60);
 })();
